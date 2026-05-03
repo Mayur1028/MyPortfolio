@@ -1,0 +1,601 @@
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+@import "tailwindcss";
+
+/* ============================================================
+   CSS DESIGN TOKENS
+   ============================================================ */
+:root {
+  /* --- Backgrounds --- */
+  --bg-page: #f0f2f7;
+  --bg-base: #f8f9fc;
+  --bg-card: #ffffff;
+  --bg-surface: #eef1f8;
+  --bg-elevated: #e8ecf5;
+
+  /* --- Borders --- */
+  --border-subtle: rgba(0, 0, 0, 0.05);
+  --border-default: rgba(0, 0, 0, 0.09);
+  --border-strong: rgba(0, 0, 0, 0.14);
+
+  /* --- Text --- */
+  --text-primary: #0f1729;
+  --text-secondary: #374151;
+  --text-muted: #6b7a93;
+  --text-faint: #9aa3b5;
+
+  /* --- Accents --- */
+  --accent-primary: #4f46e5; /* Indigo */
+  --accent-primary-h: #6366f1; /* Indigo hover */
+  --accent-cyan: #0ea5e9; /* Cyan */
+  --accent-cyan-h: #38bdf8; /* Cyan hover */
+  --accent-green: #22c55e; /* Available dot */
+
+  /* --- Accent alpha layers --- */
+  --accent-primary-10: rgba(79, 70, 229, 0.1);
+  --accent-primary-15: rgba(79, 70, 229, 0.15);
+  --accent-primary-20: rgba(79, 70, 229, 0.2);
+  --accent-cyan-10: rgba(14, 165, 233, 0.1);
+  --accent-cyan-15: rgba(14, 165, 233, 0.15);
+
+  /* --- Skill bar colors --- */
+  --skill-frontend-from: #6366f1;
+  --skill-frontend-to: #38bdf8;
+  --skill-backend-from: #22c55e;
+  --skill-backend-to: #4ade80;
+  --skill-database-from: #f97316;
+  --skill-database-to: #fb923c;
+  --skill-devops-from: #a855f7;
+  --skill-devops-to: #ec4899;
+
+  /* --- Grid pattern --- */
+  --grid-line: rgba(0, 0, 0, 0.045);
+  --grid-size: 40px;
+
+  /* --- Radii --- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+
+  /* --- Shadows --- */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.1), 0 4px 8px rgba(0, 0, 0, 0.06);
+  --shadow-glow-primary: 0 0 24px rgba(99, 102, 241, 0.25);
+  --shadow-glow-cyan: 0 0 24px rgba(14, 165, 233, 0.2);
+
+  /* --- Transitions --- */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* --- Font --- */
+  --font-sans: "Sora", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  /* --- Nav height --- */
+  --nav-height: 64px;
+  --admin-sidebar-width: 256px;
+}
+
+/* ============================================================
+   DARK MODE TOKENS
+   ============================================================ */
+.dark {
+  --bg-page: #060b12;
+  --bg-base: #0d1117;
+  --bg-card: #131c28;
+  --bg-surface: #1a2535;
+  --bg-elevated: #1e2d42;
+
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  --border-default: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.13);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+
+  --accent-primary: #6366f1;
+  --accent-primary-h: #818cf8;
+  --accent-cyan: #06b6d4;
+  --accent-cyan-h: #38bdf8;
+
+  --accent-primary-10: rgba(99, 102, 241, 0.1);
+  --accent-primary-15: rgba(99, 102, 241, 0.15);
+  --accent-primary-20: rgba(99, 102, 241, 0.2);
+  --accent-cyan-10: rgba(6, 182, 212, 0.1);
+  --accent-cyan-15: rgba(6, 182, 212, 0.15);
+
+  --grid-line: rgba(255, 255, 255, 0.04);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* ============================================================
+   BASE RESET & DEFAULTS
+   ============================================================ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  /* custom scrollbar track color */
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  transition:
+    background-color var(--transition-base),
+    color var(--transition-base);
+  overflow-x: hidden;
+}
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
+}
+
+/* ============================================================
+   SELECTION
+   ============================================================ */
+::selection {
+  background: var(--accent-primary-20);
+  color: var(--text-primary);
+}
+
+/* ============================================================
+   LINKS
+   ============================================================ */
+a {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+/* ============================================================
+   GRID BACKGROUND  (used on main layout pages)
+   ============================================================ */
+.bg-grid {
+  background-color: var(--bg-page);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+  background-position: -1px -1px;
+}
+
+/* Hero radial cyan glow  — add this class to the hero section wrapper */
+.hero-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 100%,
+    rgba(6, 182, 212, 0.13) 0%,
+    transparent 72%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dark .hero-glow::before {
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 100%,
+    rgba(6, 182, 212, 0.18) 0%,
+    transparent 72%
+  );
+}
+
+/* ============================================================
+   BRAND GRADIENT TEXT
+   ============================================================ */
+.gradient-text {
+  background: linear-gradient(
+    135deg,
+    var(--accent-primary) 0%,
+    var(--accent-cyan) 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ============================================================
+   CARD COMPONENTS
+   ============================================================ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  transition:
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.card-surface {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  transition:
+    background var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+/* Primary */
+.btn-primary {
+  background: var(--accent-primary);
+  color: #fff;
+  padding: 10px 22px;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+}
+.btn-primary:hover {
+  background: var(--accent-primary-h);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+}
+
+/* Ghost / outlined */
+.btn-ghost {
+  background: var(--accent-primary-10);
+  color: var(--accent-primary-h);
+  border: 1px solid var(--accent-primary-20);
+  padding: 10px 22px;
+}
+.btn-ghost:hover {
+  background: var(--accent-primary-15);
+  border-color: var(--accent-primary);
+}
+
+/* Secondary neutral */
+.btn-secondary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  padding: 10px 22px;
+}
+.btn-secondary:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+/* Icon button */
+.btn-icon {
+  padding: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-muted);
+  border-radius: var(--radius-md);
+}
+.btn-icon:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+/* ============================================================
+   BADGE / PILL
+   ============================================================ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.badge-primary {
+  background: var(--accent-primary-10);
+  color: var(--accent-primary-h);
+  border: 1px solid var(--accent-primary-20);
+}
+
+.badge-available {
+  background: rgba(34, 197, 94, 0.1);
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.2);
+}
+.badge-available::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.25);
+  }
+}
+
+/* ============================================================
+   SKILL PROGRESS BARS
+   ============================================================ */
+.skill-bar-track {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.skill-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.skill-bar-frontend {
+  background: linear-gradient(
+    90deg,
+    var(--skill-frontend-from),
+    var(--skill-frontend-to)
+  );
+}
+.skill-bar-backend {
+  background: linear-gradient(
+    90deg,
+    var(--skill-backend-from),
+    var(--skill-backend-to)
+  );
+}
+.skill-bar-database {
+  background: linear-gradient(
+    90deg,
+    var(--skill-database-from),
+    var(--skill-database-to)
+  );
+}
+.skill-bar-devops {
+  background: linear-gradient(
+    90deg,
+    var(--skill-devops-from),
+    var(--skill-devops-to)
+  );
+}
+
+/* ============================================================
+   SECTION LABEL  (e.g. • About Me)
+   ============================================================ */
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-cyan);
+  background: var(--accent-cyan-10);
+  border: 1px solid var(--accent-cyan-15);
+  border-radius: 99px;
+  padding: 5px 14px;
+  letter-spacing: 0.01em;
+}
+.section-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+}
+
+/* ============================================================
+   TYPOGRAPHY HELPERS
+   ============================================================ */
+.section-heading {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.section-subheading {
+  font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+/* ============================================================
+   ADMIN SIDEBAR NAV ITEMS
+   ============================================================ */
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+  text-decoration: none;
+}
+
+.sidebar-item:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.sidebar-item.active {
+  background: var(--accent-primary-15);
+  color: var(--accent-primary-h);
+  font-weight: 500;
+}
+
+.sidebar-item.active svg {
+  color: var(--accent-primary-h);
+}
+
+/* ============================================================
+   FORM INPUTS
+   ============================================================ */
+.input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  outline: none;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+.input::placeholder {
+  color: var(--text-faint);
+}
+.input:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-primary-10);
+}
+
+/* ============================================================
+   DIVIDER
+   ============================================================ */
+.divider {
+  height: 1px;
+  background: var(--border-default);
+  width: 100%;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.5s var(--transition-base) both;
+}
+.animate-fade-in {
+  animation: fade-in 0.4s var(--transition-base) both;
+}
+.animate-slide-left {
+  animation: slide-in-left 0.4s var(--transition-base) both;
+}
+
+/* Stagger helpers */
+.delay-100 {
+  animation-delay: 100ms;
+}
+.delay-200 {
+  animation-delay: 200ms;
+}
+.delay-300 {
+  animation-delay: 300ms;
+}
+.delay-400 {
+  animation-delay: 400ms;
+}
+.delay-500 {
+  animation-delay: 500ms;
+}
+
+/* ============================================================
+   FOCUS VISIBLE (accessibility)
+   ============================================================ */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}

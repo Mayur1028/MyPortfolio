@@ -1,0 +1,350 @@
+// portfolio-backend/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────
+// AUTH
+// Used by: Admin panel login
+// ─────────────────────────────────────────────────
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  @@map("users")
+}
+
+// ─────────────────────────────────────────────────
+// PROFILE
+//
+// Bio fields — character limits enforced in the
+// admin UI (not at DB level, Postgres TEXT is unbounded):
+//
+//   heroBio      ≤ 160 chars  — punchy one-liner shown under
+//                               name/title in Hero section.
+//                               Example: "I turn ideas into products
+//                               people actually want to use."
+//
+//   aboutBio     ≤ 600 chars  — 2-3 paragraphs for the About
+//                               section. Supports \n for line breaks.
+//
+//   servicesText ≤ 120 chars  — short availability/offering line
+//                               shown as a pill in About section.
+//                               Example: "Open to freelance, full-time
+//                               & long-term collaborations"
+//
+//   aboutHighlights — JSON string: array of up to 4 objects
+//                     [{ icon: "🎯", title: "…", desc: "…" }]
+//                     Rendered as the 4 highlight cards in About.
+//                     desc ≤ 100 chars each.
+//
+// Single row — always id = 1
+// ─────────────────────────────────────────────────
+
+model Profile {
+  id Int @id @default(autoincrement())
+
+  // ── Identity ────────────────────────────────────
+  name         String
+  title        String // "Full-Stack Developer & Freelancer"
+  avatarUrl    String?
+  resumeUrl    String?
+  location     String
+  isAvailable  Boolean @default(true)
+  availability String // "Mon – Fri, 9am – 6pm PST"
+
+  // ── Bio fields ──────────────────────────────────
+  // Hero section — short punchy tagline (≤ 160 chars)
+  heroBio String @default("")
+
+  // About section — rich narrative, supports \n (≤ 600 chars)
+  aboutBio String @default("")
+
+  // About section — services/availability one-liner (≤ 120 chars)
+  servicesText String @default("Open to freelance, full-time & long-term collaborations")
+
+  // About section — 4 highlight cards stored as JSON string
+  // Shape: [{ icon: string, title: string, desc: string }]
+  // desc per card ≤ 100 chars
+  aboutHighlights String @default("[]")
+
+  // ── Contact ─────────────────────────────────────
+  email String
+  phone String?
+
+  // ── Hero stats counters ─────────────────────────
+  yearsExperience   Int @default(0)
+  projectsCompleted Int @default(0)
+  happyClients      Int @default(0)
+  productsSold      Int @default(0)
+
+  // ── Social links ─────────────────────────────────
+  githubUrl   String?
+  linkedinUrl String?
+  twitterUrl  String?
+  websiteUrl  String?
+
+  updatedAt DateTime @updatedAt
+
+  @@map("profile")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SKILLS — updated schema
+// Changes vs previous:
+//   • SkillCategory.colorFrom / colorTo REMOVED
+//   • SkillCategory.colorKey ADDED  — one of 8 preset palette keys
+//     assigned automatically by the backend on create (round-robin, never repeats
+//     within the same profile).  Frontend maps key → actual CSS gradient.
+//   • TechBadge.color stays as-is (still a free-form string used for icon tint)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model SkillCategory {
+  id       Int    @id @default(autoincrement())
+  title    String // "Frontend", "Backend", "Database", "DevOps", …
+  icon     String // Lucide icon name e.g. "Palette", "Server", "Database", "Cloud"
+  colorKey String // One of 8 keys: "indigo","cyan","emerald","orange","rose","violet","amber","teal"
+  // Assigned by backend — never repeated across categories
+  order    Int    @default(0)
+
+  skills Skill[]
+
+  @@map("skill_categories")
+}
+
+model Skill {
+  id         Int           @id @default(autoincrement())
+  category   SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId Int
+  name       String // "React / Next.js"
+  level      Int // 0–100, used for progress bar width
+  order      Int           @default(0)
+
+  @@map("skills")
+}
+
+model TechBadge {
+  id    Int    @id @default(autoincrement())
+  name  String // "React", "Node.js", "PostgreSQL"
+  icon  String // Lucide icon name
+  color String // CSS color / var token e.g. "var(--accent-cyan)"
+  order Int    @default(0)
+
+  @@map("tech_badges")
+}
+
+// ─────────────────────────────────────────────────
+// EXPERIENCE
+// Used by: Experience section (timeline cards)
+//          - title, company, location, period, type
+//          - description paragraph
+//          - achievements[] bullet list
+//          - technologies[] tag pills
+//          - optional external link
+// ─────────────────────────────────────────────────
+
+model Experience {
+  id           Int      @id @default(autoincrement())
+  title        String // "Senior Full-Stack Developer"
+  company      String // "TechCorp Inc."
+  location     String // "San Francisco, CA" | "Remote"
+  period       String // "2022 - Present"
+  type         String // "Full-time" | "Freelance" | "Part-time"
+  description  String
+  achievements String[] // Array of achievement strings
+  technologies String[] // Array of tech tag strings
+  link         String? // Optional company URL
+  order        Int      @default(0)
+
+  @@map("experience")
+}
+
+// ─────────────────────────────────────────────────
+// EDUCATION
+// Used by: Education section (expandable accordion cards)
+//          - degree, school, location, period, gpa
+//          - description
+//          - achievements[] with checkmark icons
+//          - courses[] as tag pills
+// Certifications in sidebar
+// ─────────────────────────────────────────────────
+
+model Education {
+  id           Int      @id @default(autoincrement())
+  degree       String // "B.S. Computer Science"
+  school       String // "Stanford University"
+  location     String // "Stanford, CA"
+  period       String // "2015 - 2019"
+  gpa          String? // "3.9" — nullable (bootcamps won't have GPA)
+  description  String
+  achievements String[]
+  courses      String[]
+  order        Int      @default(0)
+
+  @@map("education")
+}
+
+model Certification {
+  id           Int     @id @default(autoincrement())
+  name         String // "AWS Solutions Architect"
+  issuer       String // "Amazon Web Services"
+  year         Int // 2023
+  credentialId String // "ABC-123-XYZ"
+  url          String? // Link to verify credential
+  order        Int     @default(0)
+
+  @@map("certifications")
+}
+
+// ─────────────────────────────────────────────────
+// PROJECTS
+// Used by: Projects section grid (filterable by category)
+//          Project detail page /projects/[slug]
+//          - title, description, longDescription
+//          - imageUrl, category, tags[], tech[]
+//          - liveUrl, githubUrl
+//          - stars, forks stats
+//          - featured badge
+// ─────────────────────────────────────────────────
+
+model Project {
+  id              Int      @id @default(autoincrement())
+  slug            String   @unique // URL-safe id e.g. "cloudsync-pro"
+  title           String
+  description     String // Short (2-3 lines for card)
+  longDescription String? // Full markdown for detail page
+  imageUrl        String?
+  category        String // "Web Apps" | "SaaS" | "Open Source" | "Mobile"
+  tags            String[] // Displayed as pills on card
+  tech            String[] // Full tech stack for detail page
+  liveUrl         String?
+  githubUrl       String?
+  stars           Int      @default(0)
+  forks           Int      @default(0)
+  featured        Boolean  @default(false)
+  order           Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  @@map("projects")
+}
+
+model Product {
+  id               Int    @id @default(autoincrement())
+  slug             String @unique
+  title            String
+  shortDescription String @default("")
+
+  longDescription String @default("")
+
+  category      String // "Templates" | "Source Code" | "SaaS"
+  price         Float
+  originalPrice Float // Same as price when no discount
+  badge         String? // "Best Seller" | "New" | "Premium" | null
+
+  features String[]
+
+  techStack     String[] @default([])
+  previewImages String[] @default([])
+
+  demoUrl String?
+  docsUrl String?
+
+  version     String?
+  lastUpdated DateTime?
+
+  requirements       String[] @default([])
+  supportedPlatforms String[] @default([])
+  licenseType        String   @default("Commercial")
+
+  rating    Float    @default(5.0)
+  reviews   Int      @default(0)
+  sales     Int      @default(0)
+  popular   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("products")
+}
+
+// ─────────────────────────────────────────────────
+// BLOG
+// Used by: Blog section grid (featured 2-col + recent 4-col)
+//          Blog listing page /blog
+//          Blog detail page /blog/[slug]
+//          - title, slug, excerpt (card preview)
+//          - content (full markdown for detail page)
+//          - imageUrl, category, readTime
+//          - featured (renders in top 2-col grid)
+//          - published (draft vs live)
+// ─────────────────────────────────────────────────
+
+model BlogPost {
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique
+  title       String
+  excerpt     String // 1-2 sentence preview shown on card
+  content     String // Full markdown content for detail page
+  imageUrl    String?
+  category    String // "Tutorial", "Web Dev", "Career", etc.
+  readTime    String // "5 min read"
+  featured    Boolean   @default(false)
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("blog_posts")
+}
+
+// ─────────────────────────────────────────────────
+// TESTIMONIALS
+// Used by: Testimonials section
+//          - Featured carousel (large card with navigation dots)
+//          - Bottom 3-card grid (first 3 items)
+//          - name, role, company
+//          - avatarInitials (shown as colored circle, no photo needed)
+//          - content, rating (star count), project name
+// ─────────────────────────────────────────────────
+
+model Testimonial {
+  id             Int    @id @default(autoincrement())
+  name           String // "Sarah Johnson"
+  role           String // "CEO"
+  company        String // "TechStart Inc."
+  avatarInitials String // "SJ" — displayed in gradient circle
+  content        String
+  rating         Int    @default(5) // 1-5 stars
+  project        String // "SaaS Platform Development"
+  order          Int    @default(0)
+
+  @@map("testimonials")
+}
+
+// ─────────────────────────────────────────────────
+// MESSAGES (Contact form submissions)
+// Used by: Contact section form (POST)
+//          Admin /messages page (READ)
+//          - name, email, subject, message
+//          - read flag for admin tracking
+//          - createdAt for sorting
+// ─────────────────────────────────────────────────
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  subject   String // "project" | "freelance" | "collaboration" | "product" | "other"
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("messages")
+}
