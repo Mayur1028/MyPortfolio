@@ -1,24 +1,22 @@
 // src/components/sections/Store.tsx
-// Premium products store section — matches reference design:
-//   • "Premium products" heading, filter tabs (All/Templates/Source Code/SaaS)
-//   • Cards with: badge pill, gradient icon thumbnail, category+rating row,
-//     title, description, feature checklist (first 3 + "N more"), price, Buy Now
-//   • popular ring highlight, sales + "Instant Download" footer
-//   • Falls back to DEMO data when API is unavailable
 
 import { useRef, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../../hooks/useProducts";
 import type { Product } from "../../types";
 
-// ── DEMO data ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// DEMO fallback — shown only when API returns 0 products or errors.
+// All fields match the Product interface exactly.
+// ─────────────────────────────────────────────────────────────────
 const DEMO: Product[] = [
   {
     id: 1,
     slug: "saas-starter-kit-pro",
     title: "SaaS Starter Kit Pro",
-    description:
-      "Production-ready SaaS boilerplate with authentication, payments, teams, and admin...",
+    shortDescription:
+      "Production-ready SaaS boilerplate with auth, payments, teams, and admin panel.",
+    longDescription: "",
     category: "SaaS",
     price: 149,
     originalPrice: 299,
@@ -30,9 +28,16 @@ const DEMO: Product[] = [
       "Team Management",
       "Admin Dashboard",
       "API Routes",
-      "Database Setup",
-      "Email Templates",
     ],
+    techStack: ["Next.js", "TypeScript", "Stripe", "PostgreSQL"],
+    previewImages: [],
+    demoUrl: null,
+    docsUrl: null,
+    version: "2.0.0",
+    lastUpdated: null,
+    requirements: [],
+    supportedPlatforms: [],
+    licenseType: "Commercial",
     rating: 4.9,
     reviews: 89,
     sales: 234,
@@ -43,8 +48,9 @@ const DEMO: Product[] = [
     id: 2,
     slug: "modern-dashboard-template",
     title: "Modern Dashboard Template",
-    description:
-      "Beautiful, responsive admin dashboard template with 50+ components, dark mode, and real-time...",
+    shortDescription:
+      "Beautiful, responsive admin dashboard with 50+ components and dark/light mode.",
+    longDescription: "",
     category: "Templates",
     price: 79,
     originalPrice: 129,
@@ -57,6 +63,15 @@ const DEMO: Product[] = [
       "Data Tables",
       "Form Components",
     ],
+    techStack: ["React", "Tailwind CSS", "Recharts"],
+    previewImages: [],
+    demoUrl: null,
+    docsUrl: null,
+    version: null,
+    lastUpdated: null,
+    requirements: [],
+    supportedPlatforms: [],
+    licenseType: "Commercial",
     rating: 4.8,
     reviews: 167,
     sales: 456,
@@ -67,8 +82,9 @@ const DEMO: Product[] = [
     id: 3,
     slug: "ai-chat-application",
     title: "AI Chat Application",
-    description:
-      "Full-stack AI chatbot application with streaming responses, chat history, and multiple AI models...",
+    shortDescription:
+      "Full-stack AI chatbot with streaming responses, chat history and multiple models.",
+    longDescription: "",
     category: "Source Code",
     price: 99,
     originalPrice: 199,
@@ -81,6 +97,15 @@ const DEMO: Product[] = [
       "Markdown Support",
       "Code Highlighting",
     ],
+    techStack: ["React", "Node.js", "OpenAI", "PostgreSQL"],
+    previewImages: [],
+    demoUrl: null,
+    docsUrl: null,
+    version: null,
+    lastUpdated: null,
+    requirements: [],
+    supportedPlatforms: [],
+    licenseType: "Commercial",
     rating: 4.9,
     reviews: 73,
     sales: 189,
@@ -89,16 +114,58 @@ const DEMO: Product[] = [
   },
 ];
 
-// ── Category config ───────────────────────────────────────────────────────────
-const CATEGORIES = ["All", "Templates", "Source Code", "SaaS"];
+// ─────────────────────────────────────────────────────────────────
+// Constants
+// ─────────────────────────────────────────────────────────────────
+const FILTER_TABS = ["All", "Templates", "Source Code", "SaaS"];
 
-const CAT_COLORS: Record<string, string> = {
+const CAT_COLOR: Record<string, string> = {
   SaaS: "#818cf8",
   Templates: "#38bdf8",
   "Source Code": "#34d399",
 };
 
-// ── Thumbnail icon per category ───────────────────────────────────────────────
+const BADGE_STYLE: Record<string, { bg: string; color: string }> = {
+  "Best Seller": { bg: "#22c55e", color: "#fff" },
+  New: { bg: "#6366f1", color: "#fff" },
+  Premium: { bg: "#f59e0b", color: "#fff" },
+};
+
+// ─────────────────────────────────────────────────────────────────
+// useInView — fires on mount if element is already visible,
+// otherwise observes. Prevents stuck opacity:0 on initial render.
+// ─────────────────────────────────────────────────────────────────
+function useInView(threshold = 0.06) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    // Already in viewport on mount → fire immediately
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight) {
+      setInView(true);
+      return;
+    }
+
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setInView(true);
+      },
+      { threshold },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [threshold]);
+
+  return { ref, inView };
+}
+
+// ─────────────────────────────────────────────────────────────────
+// CategoryIcon
+// ─────────────────────────────────────────────────────────────────
 function CategoryIcon({ category }: { category: string }) {
   if (category === "SaaS") {
     return (
@@ -129,12 +196,10 @@ function CategoryIcon({ category }: { category: string }) {
         strokeLinejoin="round"
       >
         <rect x="2" y="3" width="20" height="14" rx="2" />
-        <path d="M8 21h8M12 17v4" />
-        <path d="M6 8h4M6 11h8" />
+        <path d="M8 21h8M12 17v4M6 8h4M6 11h8" />
       </svg>
     );
   }
-  // Source Code
   return (
     <svg
       width="32"
@@ -152,34 +217,11 @@ function CategoryIcon({ category }: { category: string }) {
   );
 }
 
-// ── Badge pill ────────────────────────────────────────────────────────────────
-const BADGE_STYLES: Record<string, { bg: string; color: string }> = {
-  "Best Seller": { bg: "#22c55e", color: "#fff" },
-  New: { bg: "#6366f1", color: "#fff" },
-  Premium: { bg: "#f59e0b", color: "#fff" },
-};
-
-// ── useInView ─────────────────────────────────────────────────────────────────
-function useInView(threshold = 0.06) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) setInView(true);
-      },
-      { threshold },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [threshold]);
-  return { ref, inView };
-}
-
-// ── Star rating ───────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// Stars
+// ─────────────────────────────────────────────────────────────────
 function Stars({ rating }: { rating: number }) {
+  const safe = Number(rating) || 0;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
       <svg
@@ -194,20 +236,22 @@ function Stars({ rating }: { rating: number }) {
       <span
         style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}
       >
-        {rating.toFixed(1)}
+        {safe.toFixed(1)}
       </span>
     </div>
   );
 }
 
-// ── Skeleton card ─────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// SkeletonCard
+// ─────────────────────────────────────────────────────────────────
 function SkeletonCard() {
   return (
     <div
       className="store-card"
       style={{ borderColor: "var(--border-default)" }}
     >
-      <div className="store-thumb sk-block" style={{ height: 200 }} />
+      <div className="store-thumb sk-block" />
       <div
         style={{
           padding: "20px",
@@ -228,15 +272,13 @@ function SkeletonCard() {
           className="sk-block"
           style={{ width: "100%", height: 13, borderRadius: 4 }}
         />
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="sk-block"
-              style={{ width: "60%", height: 12, borderRadius: 4 }}
-            />
-          ))}
-        </div>
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="sk-block"
+            style={{ width: "60%", height: 12, borderRadius: 4 }}
+          />
+        ))}
         <div
           className="sk-block"
           style={{ width: "30%", height: 28, borderRadius: 6, marginTop: 8 }}
@@ -246,7 +288,9 @@ function SkeletonCard() {
   );
 }
 
-// ── Product Card ──────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// ProductCard
+// ─────────────────────────────────────────────────────────────────
 function ProductCard({
   product,
   delay,
@@ -257,11 +301,19 @@ function ProductCard({
   animate: boolean;
 }) {
   const [hov, setHov] = useState(false);
-  const cc = CAT_COLORS[product.category] ?? "#818cf8";
-  const badgeStyle = product.badge ? BADGE_STYLES[product.badge] : null;
-  const hasDiscount = product.originalPrice > product.price;
-  const visibleFeatures = product.features.slice(0, 3);
-  const extraFeatures = product.features.length - 3;
+
+  // Safe field reads — normalizeProduct in the hook covers this,
+  // but we guard here too in case DEMO data is used directly.
+  const cc = CAT_COLOR[product.category] ?? "#818cf8";
+  const badgeStyle = product.badge ? BADGE_STYLE[product.badge] : null;
+  const price = Number(product.price) || 0;
+  const originalPrice = Number(product.originalPrice) || 0;
+  const hasDiscount = originalPrice > price;
+  const sales = Number(product.sales) || 0;
+  const reviews = Number(product.reviews) || 0;
+  const features = Array.isArray(product.features) ? product.features : [];
+  const visible = features.slice(0, 3);
+  const extra = Math.max(0, features.length - 3);
 
   return (
     <div
@@ -288,7 +340,7 @@ function ProductCard({
             : "var(--shadow-sm)",
       }}
     >
-      {/* ── Thumbnail ── */}
+      {/* Thumbnail */}
       <div
         className="store-thumb"
         style={{
@@ -296,7 +348,6 @@ function ProductCard({
           position: "relative",
         }}
       >
-        {/* Grid overlay */}
         <div
           style={{
             position: "absolute",
@@ -306,8 +357,6 @@ function ProductCard({
             backgroundSize: "28px 28px",
           }}
         />
-
-        {/* Badge */}
         {badgeStyle && product.badge && (
           <span
             style={{
@@ -327,8 +376,6 @@ function ProductCard({
             {product.badge}
           </span>
         )}
-
-        {/* Icon box */}
         <div
           style={{
             width: 72,
@@ -350,9 +397,9 @@ function ProductCard({
         </div>
       </div>
 
-      {/* ── Card body ── */}
+      {/* Body */}
       <div className="store-body">
-        {/* Category + Rating */}
+        {/* Category + Rating row */}
         <div
           style={{
             display: "flex",
@@ -374,7 +421,7 @@ function ProductCard({
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <Stars rating={product.rating} />
             <span style={{ fontSize: 12, color: "var(--text-faint)" }}>
-              ({product.reviews})
+              ({reviews})
             </span>
           </div>
         </div>
@@ -384,73 +431,66 @@ function ProductCard({
           style={{
             fontSize: 18,
             fontWeight: 700,
-            color: "var(--text-primary)",
             letterSpacing: "-0.02em",
             lineHeight: 1.25,
+            color: hov ? cc : "var(--text-primary)",
             transition: "color 180ms",
-            ...(hov ? { color: cc } : {}),
           }}
         >
           {product.title}
         </h3>
 
-        {/* Description */}
+        {/* Short description */}
         <p
-          style={{
-            fontSize: 13,
-            color: "var(--text-muted)",
-            lineHeight: 1.65,
-            display: "-webkit-box",
-            WebkitLineClamp: "unset",
-            overflow: "visible",
-            WebkitBoxOrient: "vertical",
-          }}
+          style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.65 }}
         >
-          {product.shortDescription || product.description}
+          {product.shortDescription}
         </p>
 
-        {/* Features */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {visibleFeatures.map((f) => (
-            <div
-              key={f}
-              style={{ display: "flex", alignItems: "center", gap: 8 }}
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke={cc}
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+        {/* Features checklist */}
+        {visible.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {visible.map((f, i) => (
+              <div
+                key={i}
+                style={{ display: "flex", alignItems: "center", gap: 8 }}
               >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke={cc}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span
+                  style={{
+                    fontSize: 13,
+                    color: "var(--text-secondary)",
+                    fontWeight: 500,
+                  }}
+                >
+                  {f}
+                </span>
+              </div>
+            ))}
+            {extra > 0 && (
               <span
                 style={{
-                  fontSize: 13,
-                  color: "var(--text-secondary)",
-                  fontWeight: 500,
+                  fontSize: 12,
+                  color: "var(--text-faint)",
+                  marginLeft: 22,
                 }}
               >
-                {f}
+                +{extra} more features
               </span>
-            </div>
-          ))}
-          {extraFeatures > 0 && (
-            <span
-              style={{
-                fontSize: 12,
-                color: "var(--text-faint)",
-                marginLeft: 22,
-              }}
-            >
-              +{extraFeatures} more features
-            </span>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* Price row */}
         <div
@@ -471,7 +511,7 @@ function ProductCard({
                 letterSpacing: "-0.04em",
               }}
             >
-              ${product.price}
+              ${price}
             </span>
             {hasDiscount && (
               <span
@@ -481,7 +521,7 @@ function ProductCard({
                   textDecoration: "line-through",
                 }}
               >
-                ${product.originalPrice}
+                ${originalPrice}
               </span>
             )}
           </div>
@@ -527,7 +567,7 @@ function ProductCard({
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            {product.sales.toLocaleString()} sales
+            {sales.toLocaleString()} sales
           </span>
           <span style={{ fontSize: 12, color: "var(--text-faint)" }}>
             Instant Download
@@ -538,32 +578,37 @@ function ProductCard({
   );
 }
 
-// ── MAIN ──────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// StoreSection — main export
+// ─────────────────────────────────────────────────────────────────
 export default function StoreSection() {
   const { ref: sectionRef, inView } = useInView(0.05);
   const { ref: gridRef, inView: gridInView } = useInView(0.03);
-  const { data: products = [], isLoading, isError } = useProducts();
+  const { data: apiProducts = [], isLoading, isError } = useProducts();
 
   const [activeCategory, setActiveCategory] = useState("All");
 
-  const finalProducts =
-    !isLoading && (products.length === 0 || isError) ? DEMO : products;
+  // Use live data when available, fall back to DEMO only when:
+  // - loading is done AND
+  // - either there was an error OR the API returned 0 results
+  const products =
+    !isLoading && (isError || apiProducts.length === 0) ? DEMO : apiProducts;
+
   const filtered =
     activeCategory === "All"
-      ? finalProducts
-      : finalProducts.filter((p) => p.category === activeCategory);
+      ? products
+      : products.filter((p) => p.category === activeCategory);
 
   return (
     <>
-      <style>{STORE_CSS}</style>
+      <style>{CSS}</style>
 
       <section id="store" className="store-section">
-        {/* Background grid */}
         <div className="store-bg-grid" />
         <div className="store-bg-glow" />
 
         <div className="store-inner" ref={sectionRef}>
-          {/* ── Header ── */}
+          {/* Header */}
           <div
             className="store-header"
             style={{
@@ -582,7 +627,7 @@ export default function StoreSection() {
             </p>
           </div>
 
-          {/* ── Filter tabs ── */}
+          {/* Filter tabs */}
           <div
             className="store-filters"
             style={{
@@ -590,18 +635,18 @@ export default function StoreSection() {
               transition: "opacity 0.6s ease 150ms",
             }}
           >
-            {CATEGORIES.map((cat) => (
+            {FILTER_TABS.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`store-filter-btn ${activeCategory === cat ? "store-filter-btn--active" : ""}`}
+                className={`store-filter-btn${activeCategory === cat ? " store-filter-btn--active" : ""}`}
               >
                 {cat}
               </button>
             ))}
           </div>
 
-          {/* ── Grid ── */}
+          {/* Grid */}
           <div ref={gridRef} className="store-grid">
             {isLoading
               ? [0, 1, 2].map((i) => <SkeletonCard key={i} />)
@@ -615,6 +660,7 @@ export default function StoreSection() {
                 ))}
           </div>
 
+          {/* Empty state */}
           {!isLoading && filtered.length === 0 && (
             <div
               style={{
@@ -628,7 +674,7 @@ export default function StoreSection() {
             </div>
           )}
 
-          {/* ── View all link ── */}
+          {/* View all */}
           {!isLoading && filtered.length > 0 && (
             <div style={{ textAlign: "center", marginTop: 8 }}>
               <Link
@@ -646,8 +692,10 @@ export default function StoreSection() {
   );
 }
 
-// ── CSS ───────────────────────────────────────────────────────────────────────
-const STORE_CSS = `
+// ─────────────────────────────────────────────────────────────────
+// CSS
+// ─────────────────────────────────────────────────────────────────
+const CSS = `
 .store-section {
   padding: 100px 24px;
   background: var(--bg-card);
@@ -655,31 +703,26 @@ const STORE_CSS = `
   overflow: hidden;
 }
 .store-bg-grid {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; pointer-events: none;
   background-image:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 40px 40px;
-  pointer-events: none;
 }
 .store-bg-glow {
   position: absolute; top: -100px; right: -100px;
-  width: 600px; height: 600px; border-radius: 50%;
+  width: 600px; height: 600px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(ellipse, rgba(99,102,241,0.06) 0%, transparent 65%);
-  pointer-events: none;
 }
 .store-inner {
   max-width: 1200px; margin: 0 auto;
   display: flex; flex-direction: column; gap: 48px;
   position: relative; z-index: 1;
 }
-
-/* Header */
 .store-header { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 .store-heading { font-size: clamp(2rem, 5vw, 3.2rem); }
 .store-subtitle { font-size: 15px; color: var(--text-muted); max-width: 520px; line-height: 1.7; }
 
-/* Filters */
 .store-filters { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .store-filter-btn {
   padding: 8px 22px; border-radius: 99px;
@@ -696,7 +739,6 @@ const STORE_CSS = `
   box-shadow: 0 4px 14px rgba(99,102,241,0.35);
 }
 
-/* Grid */
 .store-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -705,7 +747,6 @@ const STORE_CSS = `
 @media (max-width: 1024px) { .store-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px)  { .store-grid { grid-template-columns: 1fr; gap: 16px; } }
 
-/* Card */
 .store-card {
   background: var(--bg-page);
   border: 1px solid var(--border-default);
@@ -716,35 +757,29 @@ const STORE_CSS = `
 }
 .store-card:hover { transform: translateY(-5px); }
 
-/* Thumbnail */
 .store-thumb {
   height: 200px;
   display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-  overflow: hidden;
+  flex-shrink: 0; overflow: hidden;
 }
 @media (max-width: 640px) { .store-thumb { height: 160px; } }
 
-/* Body */
 .store-body {
-  padding: 20px 22px 20px;
+  padding: 20px 22px;
   display: flex; flex-direction: column; gap: 12px;
   flex: 1;
 }
 
-/* Buy button */
 .store-buy-btn {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 10px 20px; border-radius: var(--radius-md);
   font-size: 13px; font-weight: 700; color: #fff;
   text-decoration: none; white-space: nowrap;
   transition: filter 180ms, transform 180ms;
-  font-family: var(--font-sans);
-  letter-spacing: 0.01em;
+  font-family: var(--font-sans); letter-spacing: 0.01em;
 }
 .store-buy-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
 
-/* Skeleton */
 .sk-block {
   background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-surface) 50%, var(--bg-elevated) 75%);
   background-size: 200% 100%;

@@ -12,6 +12,9 @@ import profileRoutes from "./routes/profile";
 import skillRoutes from "./routes/skills";
 import educationRoutes from "./routes/education";
 import productRoutes from "./routes/products";
+import blogRoutes from "./routes/blog";
+import messageRoutes from "./routes/message";
+import subscribeRoutes from "./routes/subscribers";
 
 const app: Application = express();
 
@@ -83,13 +86,14 @@ app.get("/health", (_req: Request, res: Response) => {
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/projects", projectRoutes);
-// app.use('/api/blog',         blogRoutes)
+app.use("/api/blog", blogRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/experience", experienceRoutes);
 app.use("/api/education", educationRoutes);
 app.use("/api/skills", skillRoutes);
 // app.use('/api/testimonials', testimonialRoutes)
-// app.use('/api/messages',     messageRoutes)
+app.use("/api/messages", messageRoutes);
+app.use("/api/subscribes", subscribeRoutes);
 
 // ─────────────────────────────────────────────────────────────────
 // 404 Handler — catches any unmatched route

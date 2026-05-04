@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useThemeStore } from "../store/useThemeStore";
+import { useProfile } from "../hooks/useProfile";
 
 const NAV_LINKS = [
   { label: "About", href: "/#about" },
@@ -14,11 +15,18 @@ const NAV_LINKS = [
 ];
 
 export default function Navigation() {
+  const { data: profile } = useProfile();
   const { isDark, toggle } = useThemeStore();
   const { pathname } = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState("about");
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const visibleLinks = NAV_LINKS.filter((l) => {
+    if (l.href === "/#store" && profile?.showStore === false) return false;
+    if (l.href === "/#blog" && profile?.showBlog === false) return false; // ← ADD
+    return true;
+  });
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
@@ -37,7 +45,7 @@ export default function Navigation() {
 
   useEffect(() => {
     if (pathname !== "/") return;
-    const sections = NAV_LINKS.map((l) => l.href.replace("/#", ""));
+    const sections = visibleLinks.map((l) => l.href.replace("/#", ""));
     const observers: IntersectionObserver[] = [];
     sections.forEach((id) => {
       const el = document.getElementById(id);
@@ -115,14 +123,16 @@ export default function Navigation() {
               </svg>
             </div>
             <span className="nav-brand">
-              <span style={{ color: "var(--text-primary)" }}>Dev</span>
-              <span className="gradient-text">Portfolio</span>
+              <span style={{ color: "var(--text-primary)" }}>
+                {profile?.name?.split(" ")[0] ?? "Dev"}
+              </span>
+              <span className="gradient-text">Dev</span>
             </span>
           </Link>
 
           {/* ── Desktop nav ── */}
           <nav className="nav-desktop">
-            {NAV_LINKS.map(({ label, href }) => {
+            {visibleLinks.map(({ label, href }) => {
               const active = isActive(href);
               return (
                 <a
@@ -188,7 +198,7 @@ export default function Navigation() {
         }}
       >
         <div className="nav-mobile-links">
-          {NAV_LINKS.map(({ label, href }) => {
+          {visibleLinks.map(({ label, href }) => {
             const active = isActive(href);
             return (
               <a

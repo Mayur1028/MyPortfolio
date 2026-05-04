@@ -93,6 +93,9 @@ model Profile {
   twitterUrl  String?
   websiteUrl  String?
 
+  showStore   Boolean @default(true)   // ← ADD
+  showBlog    Boolean @default(true)   // optional: same pattern for blog
+  
   updatedAt DateTime @updatedAt
 
   @@map("profile")
@@ -290,14 +293,30 @@ model BlogPost {
   id          Int       @id @default(autoincrement())
   slug        String    @unique
   title       String
-  excerpt     String // 1-2 sentence preview shown on card
-  content     String // Full markdown content for detail page
-  imageUrl    String?
-  category    String // "Tutorial", "Web Dev", "Career", etc.
-  readTime    String // "5 min read"
+  excerpt     String
+  content     String
+  coverImage  String?   // Hero image URL shown at top of post
+  
+  sectionImages String  @default("[]")
+  
+  category    String    // "Tutorial" | "Web Dev" | "Career" | "DevOps" | "AI" | "Design" | "Open Source"
+  tags        String[]  @default([])  // ["Next.js", "React", "TypeScript", ...]
+  readTime    String    // "5 min read" — auto-calculated or manual
+  
+  authorName  String?   // null = use Profile.name
+  authorTitle String?   // null = use Profile.title
+  authorAvatar String?  // null = use Profile.avatarUrl
+  
+  metaTitle       String?  // if null, uses title
+  metaDescription String?  // if null, uses excerpt
+  
   featured    Boolean   @default(false)
-  published   Boolean   @default(false)
+  published   Boolean   @default(false)   
   publishedAt DateTime?
+  
+  views       Int       @default(0)
+  likes       Int       @default(0)
+  
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -347,4 +366,11 @@ model Message {
   createdAt DateTime @default(now())
 
   @@map("messages")
+}
+
+model Subscriber {
+  id          Int      @id @default(autoincrement())
+  email       String   @unique
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
 }

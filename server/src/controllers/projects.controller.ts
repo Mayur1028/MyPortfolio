@@ -1,8 +1,10 @@
 // portfolio-backend/src/controllers/projects.controller.ts
+
 import { Request, Response } from "express";
 import prisma from "../lib/prisma";
+import { broadcast, projectHtml } from "../lib/mailer";
 
-// ── GET all (public — only published, ordered) ────────────────────────────────
+// ── GET all ───────────────────────────────────────────────────────────────────
 export async function getProjects(req: Request, res: Response) {
   try {
     const { category, featured } = req.query;
@@ -14,7 +16,6 @@ export async function getProjects(req: Request, res: Response) {
       orderBy: [{ featured: "desc" }, { order: "asc" }],
     });
 
-    // ✅ Normalize arrays on every project in the list too
     res.json({
       success: true,
       data: projects.map((p) => ({
@@ -28,29 +29,22 @@ export async function getProjects(req: Request, res: Response) {
     res.status(500).json({ success: false, error: "Internal server error" });
   }
 }
+
 // ── GET single by slug ────────────────────────────────────────────────────────
 export async function getProject(req: Request, res: Response) {
   try {
     const slugParam = req.params.slug;
     const slug = Array.isArray(slugParam) ? slugParam[0] : slugParam;
 
-    const project = await prisma.project.findUnique({
-      where: { slug },
-    });
-
+    const project = await prisma.project.findUnique({ where: { slug } });
     if (!project) {
       res.status(404).json({ success: false, error: "Project not found" });
       return;
     }
 
-    // ✅ tech and tags must be INSIDE data, not siblings of it
     res.json({
       success: true,
-      data: {
-        ...project,
-        tech: project.tech ?? [],
-        tags: project.tags ?? [],
-      },
+      data: { ...project, tech: project.tech ?? [], tags: project.tags ?? [] },
     });
   } catch (err) {
     console.error("[projects/getOne]", err);
@@ -59,7 +53,7 @@ export async function getProject(req: Request, res: Response) {
 }
 
 // ── GET distinct categories ───────────────────────────────────────────────────
-export async function getProjectCategories(req: Request, res: Response) {
+export async function getProjectCategories(_req: Request, res: Response) {
   try {
     const rows = await prisma.project.findMany({
       select: { category: true },
@@ -106,6 +100,8 @@ export async function createProject(req: Request, res: Response) {
       nextOrder = (max._max.order ?? -1) + 1;
     }
 
+    const isFeatured = Boolean(featured);
+
     const project = await prisma.project.create({
       data: {
         slug: slug.trim(),
@@ -120,10 +116,24 @@ export async function createProject(req: Request, res: Response) {
         githubUrl: githubUrl?.trim() || null,
         stars: Number(stars) || 0,
         forks: Number(forks) || 0,
-        featured: Boolean(featured),
+        featured: isFeatured,
         order: nextOrder,
       },
     });
+
+    // ── notify when created as featured ──
+    if (project.featured) {
+      broadcast(`New Project: ${project.title}`, (email) =>
+        projectHtml(
+          {
+            title: project.title,
+            description: project.description,
+            slug: project.slug,
+          },
+          email,
+        ),
+      ).catch(console.error);
+    }
 
     res.status(201).json({ success: true, data: project });
   } catch (err: any) {
@@ -141,6 +151,18 @@ export async function updateProject(req: Request, res: Response) {
   try {
     const idParam = req.params.id;
     const id = parseInt(Array.isArray(idParam) ? idParam[0] : idParam);
+
+    if (isNaN(id)) {
+      res.status(400).json({ success: false, error: "Invalid id" });
+      return;
+    }
+
+    // Fetch current featured state BEFORE update
+    const existing = await prisma.project.findUnique({
+      where: { id },
+      select: { featured: true },
+    });
+
     const {
       slug,
       title,
@@ -182,10 +204,29 @@ export async function updateProject(req: Request, res: Response) {
       },
     });
 
+    // ── notify only on the not-featured → featured transition ──
+    const justFeatured = !existing?.featured && project.featured;
+    if (justFeatured) {
+      broadcast(`New Project: ${project.title}`, (email) =>
+        projectHtml(
+          {
+            title: project.title,
+            description: project.description,
+            slug: project.slug,
+          },
+          email,
+        ),
+      ).catch(console.error);
+    }
+
     res.json({ success: true, data: project });
   } catch (err: any) {
     if (err.code === "P2002") {
       res.status(409).json({ success: false, error: "Slug already exists" });
+      return;
+    }
+    if (err.code === "P2025") {
+      res.status(404).json({ success: false, error: "Project not found" });
       return;
     }
     console.error("[projects/update]", err);

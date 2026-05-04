@@ -52,70 +52,66 @@ export interface BlogPost {
   slug: string;
   title: string;
   excerpt: string;
-  content: string;
-  imageUrl: string | null;
+  content: string; // Markdown
+  coverImage: string | null; // Hero image
+  sectionImages: string; // JSON: SectionImage[]
   category: string;
+  tags: string[];
   readTime: string;
+  authorName: string | null; // null = use Profile.name
+  authorTitle: string | null; // null = use Profile.title
+  authorAvatar: string | null; // null = use Profile.avatarUrl
+  metaTitle: string | null;
+  metaDescription: string | null;
   featured: boolean;
   published: boolean;
   publishedAt: string | null;
+  views: number;
+  likes: number;
   createdAt: string;
   updatedAt: string;
+}
+
+// Section image shape (parsed from BlogPost.sectionImages)
+export interface SectionImage {
+  heading: string; // matches a ## heading in the content
+  imageUrl: string;
+  caption?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────
 // Product
 // ─────────────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────
+// Product
+// ─────────────────────────────────────────────────────────────────
+
 export type ProductCategory = "Templates" | "Source Code" | "SaaS";
-export type ProductLicense =
-  | "MIT"
-  | "Commercial"
-  | "Extended Commercial"
-  | "Personal";
 
 export interface Product {
   id: number;
   slug: string;
-
-  // Copy
   title: string;
-  /** ≤ 300 chars — shown on cards and as hero subtitle */
-  shortDescription: string;
-  /** ≤ 2000 chars — full markdown-ready overview for detail page */
-  longDescription: string;
-
-  // Categorisation / pricing
+  // ── description fields ──
+  shortDescription: string; // ← ADD
+  longDescription: string | null; // ← ADD (was missing, description → split into two)
   category: ProductCategory;
   price: number;
   originalPrice: number;
   badge: string | null;
-
-  // Feature checklist
   features: string[];
-
-  // Tech stack pills
-  techStack: string[];
-
-  // Gallery (ordered, max 6)
-  previewImages: string[];
-
-  // Links
-  demoUrl: string | null;
-  docsUrl: string | null;
-
-  // Version / maintenance
-  version: string | null;
-  lastUpdated: string | null; // ISO string
-
-  // Requirements & platforms
-  requirements: string[];
-  supportedPlatforms: string[];
-
-  // License
-  licenseType: ProductLicense | string;
-
-  // Metrics
+  // ── new array fields ──
+  techStack: string[]; // ← ADD
+  previewImages: string[]; // ← ADD
+  requirements: string[]; // ← ADD
+  supportedPlatforms: string[]; // ← ADD
+  // ── metadata ──
+  demoUrl: string | null; // ← ADD
+  docsUrl: string | null; // ← ADD
+  version: string | null; // ← ADD
+  lastUpdated: string | null; // ← ADD
+  licenseType: string | null; // ← ADD
   rating: number;
   reviews: number;
   sales: number;

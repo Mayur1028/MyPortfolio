@@ -636,7 +636,7 @@ export default function ProjectDetail() {
 }
 
 const DETAIL_CSS = `
-.pd-hero { padding: calc(var(--nav-height) + 60px) 24px 72px; position: relative; overflow: hidden; min-height: 420px; display: flex; align-items: flex-end; }
+.pd-hero { padding: calc(var(--nav-height)) 24px 72px; position: relative; overflow: hidden; min-height: 420px; display: flex; align-items: flex-end; }
 .pd-hero-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 40px 40px; }
 .pd-hero-glow { position: absolute; inset: 0; pointer-events: none; }
 .pd-hero-inner { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 20px; }

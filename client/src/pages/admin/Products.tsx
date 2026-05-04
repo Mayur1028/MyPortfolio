@@ -12,6 +12,8 @@ import {
   useDeleteProduct,
 } from "../../hooks/useProducts";
 import type { Product } from "../../types";
+import { useProfile } from "../../hooks/useProfile";
+import { useUpdateProfile } from "../../hooks/useProfile";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -80,6 +82,40 @@ function slugify(str: string) {
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+function EyeOffIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+      <line x1="1" y1="1" x2="23" y2="23" />
+    </svg>
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1089,12 +1125,23 @@ export default function AdminProducts() {
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
+  const { data: profile } = useProfile();
+  const updateProfile = useUpdateProfile();
 
   const [form, setForm] = useState<Partial<Product> | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [filter, setFilter] = useState("All");
   const [saving, setSaving] = useState(false);
+
+  const handleStoreVisibility = async (visible: boolean) => {
+    try {
+      await updateProfile.mutateAsync({ showStore: visible });
+      show(visible ? "Store section visible" : "Store section hidden");
+    } catch {
+      show("Failed to update visibility", false);
+    }
+  };
 
   const openCreate = () => {
     setEditId(null);
@@ -1206,13 +1253,46 @@ export default function AdminProducts() {
               {products.filter((p) => p.popular).length} popular
             </p>
           </div>
-          <button
-            className="btn btn-primary"
-            onClick={openCreate}
-            style={{ fontSize: 13, gap: 8 }}
-          >
-            <PlusIcon /> Add Product
-          </button>
+          {/* ── NEW: visibility toggle + add button ── */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button
+              onClick={() =>
+                handleStoreVisibility(!(profile?.showStore ?? true))
+              }
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "9px 16px",
+                borderRadius: "var(--radius-md)",
+                fontSize: 13,
+                fontWeight: 500,
+                cursor: "pointer",
+                fontFamily: "var(--font-sans)",
+                border: `1px solid ${profile?.showStore !== false ? "rgba(34,197,94,0.3)" : "var(--border-default)"}`,
+                background:
+                  profile?.showStore !== false
+                    ? "rgba(34,197,94,0.08)"
+                    : "var(--bg-surface)",
+                color:
+                  profile?.showStore !== false
+                    ? "#22c55e"
+                    : "var(--text-muted)",
+                transition: "all 150ms",
+              }}
+            >
+              {profile?.showStore !== false ? <EyeIcon /> : <EyeOffIcon />}
+              {profile?.showStore !== false ? "Store visible" : "Store hidden"}
+            </button>
+
+            <button
+              className="btn btn-primary"
+              onClick={openCreate}
+              style={{ fontSize: 13, gap: 8 }}
+            >
+              <PlusIcon /> Add Product
+            </button>
+          </div>
         </div>
 
         {/* Filter tabs */}

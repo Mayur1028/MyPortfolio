@@ -106,8 +106,7 @@ export function useReorderProjects() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (items: { id: number; order: number }[]) =>
-      projectsApi.reorder(items).then((r) => r.data),
+    mutationFn: (ids: number[]) => projectsApi.reorder(ids).then((r) => r.data),
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [PROJECTS_KEY] });

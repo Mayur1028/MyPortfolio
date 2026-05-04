@@ -18,7 +18,8 @@ export async function getExperiences(req: Request, res: Response) {
 // ── GET single ────────────────────────────────────────────────────────────────
 export async function getExperience(req: Request, res: Response) {
   try {
-    const id = parseInt(req.params.id);
+        const idParam = req.params.id;
+        const id = parseInt(Array.isArray(idParam) ? idParam[0] : idParam);
     const exp = await prisma.experience.findUnique({ where: { id } });
     if (!exp) {
       res.status(404).json({ success: false, error: "Not found" });

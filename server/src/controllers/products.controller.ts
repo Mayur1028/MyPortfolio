@@ -1,91 +1,21 @@
 // portfolio-backend/src/controllers/products.controller.ts
-// FULL FILE — replace your existing products.controller.ts
 
 import { Request, Response } from "express";
 import prisma from "../lib/prisma";
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// helpers
+// ─────────────────────────────────────────────────────────────────
 
-function parseStringArray(val: unknown): string[] {
-  if (Array.isArray(val)) return (val as unknown[]).map(String).filter(Boolean);
-  if (typeof val === "string") {
-    try {
-      const parsed = JSON.parse(val);
-      if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
-    } catch {
-      // treat as comma-separated
-      return val
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-    }
-  }
-  return [];
-}
-
-function coerceProduct(body: Record<string, unknown>) {
-  return {
-    ...(body.slug !== undefined && { slug: String(body.slug).trim() }),
-    ...(body.title !== undefined && { title: String(body.title).trim() }),
-    ...(body.shortDescription !== undefined && {
-      shortDescription: String(body.shortDescription).slice(0, 300).trim(),
-    }),
-    ...(body.longDescription !== undefined && {
-      longDescription: String(body.longDescription).slice(0, 2000).trim(),
-    }),
-    ...(body.category !== undefined && {
-      category: String(body.category).trim(),
-    }),
-    ...(body.price !== undefined && { price: Number(body.price) }),
-    ...(body.originalPrice !== undefined && {
-      originalPrice: Number(body.originalPrice),
-    }),
-    ...(body.badge !== undefined && {
-      badge: body.badge ? String(body.badge).trim() : null,
-    }),
-    ...(body.features !== undefined && {
-      features: parseStringArray(body.features),
-    }),
-    ...(body.techStack !== undefined && {
-      techStack: parseStringArray(body.techStack),
-    }),
-    ...(body.previewImages !== undefined && {
-      previewImages: parseStringArray(body.previewImages).slice(0, 6),
-    }),
-    ...(body.demoUrl !== undefined && {
-      demoUrl: body.demoUrl ? String(body.demoUrl).trim() : null,
-    }),
-    ...(body.docsUrl !== undefined && {
-      docsUrl: body.docsUrl ? String(body.docsUrl).trim() : null,
-    }),
-    ...(body.version !== undefined && {
-      version: body.version ? String(body.version).trim() : null,
-    }),
-    ...(body.lastUpdated !== undefined && {
-      lastUpdated: body.lastUpdated ? new Date(String(body.lastUpdated)) : null,
-    }),
-    ...(body.requirements !== undefined && {
-      requirements: parseStringArray(body.requirements),
-    }),
-    ...(body.supportedPlatforms !== undefined && {
-      supportedPlatforms: parseStringArray(body.supportedPlatforms),
-    }),
-    ...(body.licenseType !== undefined && {
-      licenseType: String(body.licenseType).trim(),
-    }),
-    ...(body.rating !== undefined && { rating: Number(body.rating) }),
-    ...(body.reviews !== undefined && { reviews: Number(body.reviews) }),
-    ...(body.sales !== undefined && { sales: Number(body.sales) }),
-    ...(body.popular !== undefined && {
-      popular: body.popular === true || body.popular === "true",
-    }),
-  };
-}
-
-function normalizeArray(val: unknown): string[] {
+/** Coerce any incoming value to a clean string[]. Handles:
+ *  - native JS arrays (from Prisma TEXT[])
+ *  - JSON strings   (e.g. '["a","b"]')
+ *  - comma strings  (e.g. "a,b,c")
+ *  - undefined / null → []
+ */
+function toStringArray(val: unknown): string[] {
   if (Array.isArray(val)) return val.map(String).filter(Boolean);
-
-  if (typeof val === "string") {
+  if (typeof val === "string" && val.trim()) {
     try {
       const parsed = JSON.parse(val);
       if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
@@ -96,25 +26,91 @@ function normalizeArray(val: unknown): string[] {
         .filter(Boolean);
     }
   }
-
   return [];
 }
 
-function safeProduct(p: Record<string, unknown>) {
+/** Normalize a Prisma Product record before sending to the client.
+ *  Guarantees all array/string fields are safe, never null/undefined.
+ */
+function serialize(p: Record<string, unknown>) {
   return {
     ...p,
-    features: normalizeArray(p.features),
-    techStack: normalizeArray(p.techStack),
-    previewImages: normalizeArray(p.previewImages),
-    requirements: normalizeArray(p.requirements),
-    supportedPlatforms: normalizeArray(p.supportedPlatforms),
-    shortDescription: p.shortDescription ?? "",
-    longDescription: p.longDescription ?? "",
-    licenseType: p.licenseType ?? "Commercial",
+    shortDescription:
+      typeof p.shortDescription === "string" ? p.shortDescription : "",
+    longDescription:
+      typeof p.longDescription === "string" ? p.longDescription : "",
+    licenseType:
+      typeof p.licenseType === "string" ? p.licenseType : "Commercial",
+    badge: p.badge ?? null,
+    demoUrl: p.demoUrl ?? null,
+    docsUrl: p.docsUrl ?? null,
+    version: p.version ?? null,
+    lastUpdated: p.lastUpdated ?? null,
+    rating: Number(p.rating) || 0,
+    reviews: Number(p.reviews) || 0,
+    sales: Number(p.sales) || 0,
+    price: Number(p.price) || 0,
+    originalPrice: Number(p.originalPrice) || 0,
+    popular: Boolean(p.popular),
+    features: toStringArray(p.features),
+    techStack: toStringArray(p.techStack),
+    previewImages: toStringArray(p.previewImages),
+    requirements: toStringArray(p.requirements),
+    supportedPlatforms: toStringArray(p.supportedPlatforms),
   };
 }
 
-// ─── GET all (public) ─────────────────────────────────────────────────────────
+/** Parse and validate the request body for create/update operations. */
+function parseBody(body: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+
+  if (body.slug !== undefined) out.slug = String(body.slug).trim();
+  if (body.title !== undefined) out.title = String(body.title).trim();
+  if (body.shortDescription !== undefined)
+    out.shortDescription = String(body.shortDescription).slice(0, 300).trim();
+  if (body.longDescription !== undefined)
+    out.longDescription = String(body.longDescription).slice(0, 2000).trim();
+  if (body.category !== undefined) out.category = String(body.category).trim();
+  if (body.price !== undefined) out.price = Number(body.price);
+  if (body.originalPrice !== undefined)
+    out.originalPrice = Number(body.originalPrice);
+  if (body.badge !== undefined)
+    out.badge = body.badge ? String(body.badge).trim() : null;
+  if (body.demoUrl !== undefined)
+    out.demoUrl = body.demoUrl ? String(body.demoUrl).trim() : null;
+  if (body.docsUrl !== undefined)
+    out.docsUrl = body.docsUrl ? String(body.docsUrl).trim() : null;
+  if (body.version !== undefined)
+    out.version = body.version ? String(body.version).trim() : null;
+  if (body.licenseType !== undefined)
+    out.licenseType = String(body.licenseType).trim();
+  if (body.rating !== undefined) out.rating = Number(body.rating);
+  if (body.reviews !== undefined) out.reviews = Number(body.reviews);
+  if (body.sales !== undefined) out.sales = Number(body.sales);
+  if (body.popular !== undefined)
+    out.popular = body.popular === true || body.popular === "true";
+
+  if (body.lastUpdated !== undefined) {
+    out.lastUpdated = body.lastUpdated
+      ? new Date(String(body.lastUpdated))
+      : null;
+  }
+  if (body.features !== undefined) out.features = toStringArray(body.features);
+  if (body.techStack !== undefined)
+    out.techStack = toStringArray(body.techStack);
+  if (body.previewImages !== undefined)
+    out.previewImages = toStringArray(body.previewImages).slice(0, 6);
+  if (body.requirements !== undefined)
+    out.requirements = toStringArray(body.requirements);
+  if (body.supportedPlatforms !== undefined)
+    out.supportedPlatforms = toStringArray(body.supportedPlatforms);
+
+  return out;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// GET /api/products  (public)
+// ─────────────────────────────────────────────────────────────────
 export async function getProducts(req: Request, res: Response) {
   try {
     const { category } = req.query;
@@ -122,10 +118,11 @@ export async function getProducts(req: Request, res: Response) {
       where: category ? { category: String(category) } : undefined,
       orderBy: [{ popular: "desc" }, { sales: "desc" }],
     });
+
     res.json({
       success: true,
       data: products.map((p) =>
-        safeProduct(p as unknown as Record<string, unknown>),
+        serialize(p as unknown as Record<string, unknown>),
       ),
       count: products.length,
     });
@@ -135,18 +132,26 @@ export async function getProducts(req: Request, res: Response) {
   }
 }
 
-// ─── GET single by slug (public) ──────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// GET /api/products/:slug  (public)
+// ─────────────────────────────────────────────────────────────────
 export async function getProduct(req: Request, res: Response) {
   try {
-    const slug = String(req.params.slug ?? "");
+    const slug = String(req.params.slug ?? "").trim();
+    if (!slug) {
+      res.status(400).json({ success: false, error: "Slug is required" });
+      return;
+    }
+
     const product = await prisma.product.findUnique({ where: { slug } });
     if (!product) {
       res.status(404).json({ success: false, error: "Product not found" });
       return;
     }
+
     res.json({
       success: true,
-      data: safeProduct(product as unknown as Record<string, unknown>),
+      data: serialize(product as unknown as Record<string, unknown>),
     });
   } catch (err) {
     console.error("[products/getOne]", err);
@@ -154,15 +159,18 @@ export async function getProduct(req: Request, res: Response) {
   }
 }
 
-// ─── CREATE (admin) ───────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// POST /api/products  (admin)
+// ─────────────────────────────────────────────────────────────────
 export async function createProduct(req: Request, res: Response) {
   try {
     const body = req.body as Record<string, unknown>;
 
+    // Validate required fields
     if (!body.slug || !body.title || !body.category) {
       res.status(400).json({
         success: false,
-        error: "slug, title, and category are required",
+        error: "slug, title and category are required",
       });
       return;
     }
@@ -174,18 +182,17 @@ export async function createProduct(req: Request, res: Response) {
       return;
     }
 
-    const data = coerceProduct(body) as Parameters<
+    const data = parseBody(body) as Parameters<
       typeof prisma.product.create
     >[0]["data"];
-
     const product = await prisma.product.create({ data });
+
     res.status(201).json({
       success: true,
-      data: safeProduct(product as unknown as Record<string, unknown>),
+      data: serialize(product as unknown as Record<string, unknown>),
     });
   } catch (err: unknown) {
-    const prismaErr = err as { code?: string };
-    if (prismaErr.code === "P2002") {
+    if ((err as { code?: string }).code === "P2002") {
       res.status(409).json({ success: false, error: "Slug already exists" });
       return;
     }
@@ -194,7 +201,9 @@ export async function createProduct(req: Request, res: Response) {
   }
 }
 
-// ─── UPDATE (admin) ───────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// PUT /api/products/:id  (admin)
+// ─────────────────────────────────────────────────────────────────
 export async function updateProduct(req: Request, res: Response) {
   try {
     const id = parseInt(String(req.params.id), 10);
@@ -202,16 +211,21 @@ export async function updateProduct(req: Request, res: Response) {
       res.status(400).json({ success: false, error: "Invalid id" });
       return;
     }
-    const data = coerceProduct(req.body as Record<string, unknown>);
+
+    const data = parseBody(req.body as Record<string, unknown>);
     const product = await prisma.product.update({ where: { id }, data });
+
     res.json({
       success: true,
-      data: safeProduct(product as unknown as Record<string, unknown>),
+      data: serialize(product as unknown as Record<string, unknown>),
     });
   } catch (err: unknown) {
-    const prismaErr = err as { code?: string };
-    if (prismaErr.code === "P2002") {
+    if ((err as { code?: string }).code === "P2002") {
       res.status(409).json({ success: false, error: "Slug already exists" });
+      return;
+    }
+    if ((err as { code?: string }).code === "P2025") {
+      res.status(404).json({ success: false, error: "Product not found" });
       return;
     }
     console.error("[products/update]", err);
@@ -219,7 +233,9 @@ export async function updateProduct(req: Request, res: Response) {
   }
 }
 
-// ─── DELETE (admin) ───────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// DELETE /api/products/:id  (admin)
+// ─────────────────────────────────────────────────────────────────
 export async function deleteProduct(req: Request, res: Response) {
   try {
     const id = parseInt(String(req.params.id), 10);
@@ -227,9 +243,14 @@ export async function deleteProduct(req: Request, res: Response) {
       res.status(400).json({ success: false, error: "Invalid id" });
       return;
     }
+
     await prisma.product.delete({ where: { id } });
     res.json({ success: true, data: null });
-  } catch (err) {
+  } catch (err: unknown) {
+    if ((err as { code?: string }).code === "P2025") {
+      res.status(404).json({ success: false, error: "Product not found" });
+      return;
+    }
     console.error("[products/delete]", err);
     res.status(500).json({ success: false, error: "Internal server error" });
   }

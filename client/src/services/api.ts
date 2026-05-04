@@ -96,6 +96,9 @@ export const blogApi = {
     api.put<ApiResponse<BlogPost>>(`/blog/${id}`, data),
 
   delete: (id: number) => api.delete<ApiResponse<null>>(`/blog/${id}`),
+
+  like: (id: number) =>
+    api.patch<ApiResponse<{ id: number; likes: number }>>(`/blog/${id}/like`),
 };
 
 // ─────────────────────────────────────────────────────────────────
@@ -269,6 +272,15 @@ export const authApi = {
 
   /** GET /api/auth/me  →  { id, email, createdAt } — validates stored token */
   me: () => api.get<ApiResponse<{ id: number; email: string }>>("/auth/me"),
+};
+
+export const subscriberApi = {
+  subscribe: (email: string) =>
+    api.post<ApiResponse<{ id: number; email: string }>>("/subscribes", {
+      email,
+    }),
+  unsubscribe: (email: string) =>
+    api.delete("/subscribes/unsubscribe", { params: { email } }),
 };
 
 export default api;
