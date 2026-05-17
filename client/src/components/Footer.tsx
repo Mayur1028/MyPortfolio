@@ -87,7 +87,7 @@ export default function Footer() {
                 <span style={{ color: "var(--text-primary)" }}>
                   {profile?.name?.split(" ")[0] ?? "Dev"}
                 </span>
-                <span className="gradient-text">Dev</span>
+                <span className="gradient-text">sDev</span>
               </span>
             </div>
             <p className="footer-tagline">
@@ -233,7 +233,6 @@ export default function Footer() {
 
 const FOOTER_CSS = `
 .footer-root {
-  background: var(--bg-page)
   border-top: 1px solid var(--border-default);
   margin-top: auto;
 }

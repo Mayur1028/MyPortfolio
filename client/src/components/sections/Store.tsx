@@ -21,6 +21,10 @@ const DEMO: Product[] = [
     price: 149,
     originalPrice: 299,
     badge: "Best Seller",
+    previewImages: [
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80",
+    ],
+    videoUrl: null,
     features: [
       "Next.js 15 + TypeScript",
       "Stripe Integration",
@@ -30,7 +34,6 @@ const DEMO: Product[] = [
       "API Routes",
     ],
     techStack: ["Next.js", "TypeScript", "Stripe", "PostgreSQL"],
-    previewImages: [],
     demoUrl: null,
     docsUrl: null,
     version: "2.0.0",
@@ -64,7 +67,10 @@ const DEMO: Product[] = [
       "Form Components",
     ],
     techStack: ["React", "Tailwind CSS", "Recharts"],
-    previewImages: [],
+    previewImages: [
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80",
+    ],
+    videoUrl: null,
     demoUrl: null,
     docsUrl: null,
     version: null,
@@ -98,7 +104,10 @@ const DEMO: Product[] = [
       "Code Highlighting",
     ],
     techStack: ["React", "Node.js", "OpenAI", "PostgreSQL"],
-    previewImages: [],
+    previewImages: [
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80",
+    ],
+    videoUrl: null,
     demoUrl: null,
     docsUrl: null,
     version: null,
@@ -348,6 +357,22 @@ function ProductCard({
           position: "relative",
         }}
       >
+        {/* Cover image — first previewImage dimmed over gradient */}
+        {product.previewImages?.[0] && (
+          <img
+            src={product.previewImages[0]}
+            alt={product.title}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              opacity: 0.4,
+              pointerEvents: "none",
+            }}
+          />
+        )}
         <div
           style={{
             position: "absolute",
@@ -511,7 +536,7 @@ function ProductCard({
                 letterSpacing: "-0.04em",
               }}
             >
-              ${price}
+              ₹{price}
             </span>
             {hasDiscount && (
               <span
@@ -521,7 +546,7 @@ function ProductCard({
                   textDecoration: "line-through",
                 }}
               >
-                ${originalPrice}
+                ₹{originalPrice}
               </span>
             )}
           </div>

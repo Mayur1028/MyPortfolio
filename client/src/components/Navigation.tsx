@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useThemeStore } from "../store/useThemeStore";
 import { useProfile } from "../hooks/useProfile";
 
@@ -18,13 +18,14 @@ export default function Navigation() {
   const { data: profile } = useProfile();
   const { isDark, toggle } = useThemeStore();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState("about");
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const visibleLinks = NAV_LINKS.filter((l) => {
     if (l.href === "/#store" && profile?.showStore === false) return false;
-    if (l.href === "/#blog" && profile?.showBlog === false) return false; // ← ADD
+    if (l.href === "/#blog" && profile?.showBlog === false) return false;
     return true;
   });
 
@@ -70,11 +71,26 @@ export default function Navigation() {
     };
   }, [mobileOpen]);
 
-  const handleNavClick = (href: string) => {
+  const handleNavClick = (e: React.MouseEvent, href: string) => {
+    e.preventDefault();
     setMobileOpen(false);
+
     if (!href.startsWith("/#")) return;
+
     const id = href.replace("/#", "");
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+
+    if (pathname === "/") {
+      // Already on home — just scroll to the section
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      // On a different page (e.g. /blog, /store) — navigate to home with hash.
+      // The hash tells MainLayout to scroll to the right section after render.
+      navigate(`/#${id}`);
+      // Also attempt scroll after a short delay in case the element is already mounted
+      setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      }, 150);
+    }
   };
 
   const isActive = (href: string) =>
@@ -126,7 +142,7 @@ export default function Navigation() {
               <span style={{ color: "var(--text-primary)" }}>
                 {profile?.name?.split(" ")[0] ?? "Dev"}
               </span>
-              <span className="gradient-text">Dev</span>
+              <span className="gradient-text">sDev</span>
             </span>
           </Link>
 
@@ -138,10 +154,7 @@ export default function Navigation() {
                 <a
                   key={href}
                   href={href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleNavClick(href);
-                  }}
+                  onClick={(e) => handleNavClick(e, href)}
                   className={`nav-link ${active ? "nav-link--active" : ""}`}
                 >
                   {label}
@@ -161,8 +174,7 @@ export default function Navigation() {
             </button>
 
             <a
-              href="/resume.pdf"
-              target="_blank"
+              href={`${import.meta.env.VITE_API_URL || "http://localhost:4000/api"}/upload/resume/view`}
               rel="noopener noreferrer"
               className="nav-resume-btn nav-hide-sm"
             >
@@ -204,10 +216,7 @@ export default function Navigation() {
               <a
                 key={href}
                 href={href}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNavClick(href);
-                }}
+                onClick={(e) => handleNavClick(e, href)}
                 className={`nav-mobile-link ${active ? "nav-mobile-link--active" : ""}`}
               >
                 {label}

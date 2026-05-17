@@ -93,9 +93,9 @@ model Profile {
   twitterUrl  String?
   websiteUrl  String?
 
-  showStore   Boolean @default(true)   // ← ADD
-  showBlog    Boolean @default(true)   // optional: same pattern for blog
-  
+  showStore Boolean @default(true) // ← ADD
+  showBlog  Boolean @default(true) // optional: same pattern for blog
+
   updatedAt DateTime @updatedAt
 
   @@map("profile")
@@ -226,6 +226,8 @@ model Project {
   description     String // Short (2-3 lines for card)
   longDescription String? // Full markdown for detail page
   imageUrl        String?
+  previewImages   String[] @default([])
+  videoUrl        String?
   category        String // "Web Apps" | "SaaS" | "Open Source" | "Mobile"
   tags            String[] // Displayed as pills on card
   tech            String[] // Full tech stack for detail page
@@ -257,6 +259,7 @@ model Product {
 
   techStack     String[] @default([])
   previewImages String[] @default([])
+  videoUrl      String?
 
   demoUrl String?
   docsUrl String?
@@ -268,11 +271,12 @@ model Product {
   supportedPlatforms String[] @default([])
   licenseType        String   @default("Commercial")
 
-  rating    Float    @default(5.0)
-  reviews   Int      @default(0)
-  sales     Int      @default(0)
-  popular   Boolean  @default(false)
-  createdAt DateTime @default(now())
+  rating     Float    @default(5.0)
+  reviews    Int      @default(0)
+  sales      Int      @default(0)
+  githubRepo String?
+  popular    Boolean  @default(false)
+  createdAt  DateTime @default(now())
 
   @@map("products")
 }
@@ -290,35 +294,35 @@ model Product {
 // ─────────────────────────────────────────────────
 
 model BlogPost {
-  id          Int       @id @default(autoincrement())
-  slug        String    @unique
-  title       String
-  excerpt     String
-  content     String
-  coverImage  String?   // Hero image URL shown at top of post
-  
-  sectionImages String  @default("[]")
-  
-  category    String    // "Tutorial" | "Web Dev" | "Career" | "DevOps" | "AI" | "Design" | "Open Source"
-  tags        String[]  @default([])  // ["Next.js", "React", "TypeScript", ...]
-  readTime    String    // "5 min read" — auto-calculated or manual
-  
-  authorName  String?   // null = use Profile.name
-  authorTitle String?   // null = use Profile.title
-  authorAvatar String?  // null = use Profile.avatarUrl
-  
-  metaTitle       String?  // if null, uses title
-  metaDescription String?  // if null, uses excerpt
-  
+  id         Int     @id @default(autoincrement())
+  slug       String  @unique
+  title      String
+  excerpt    String
+  content    String
+  coverImage String? // Hero image URL shown at top of post
+
+  sectionImages String @default("[]")
+
+  category String // "Tutorial" | "Web Dev" | "Career" | "DevOps" | "AI" | "Design" | "Open Source"
+  tags     String[] @default([]) // ["Next.js", "React", "TypeScript", ...]
+  readTime String // "5 min read" — auto-calculated or manual
+
+  authorName   String? // null = use Profile.name
+  authorTitle  String? // null = use Profile.title
+  authorAvatar String? // null = use Profile.avatarUrl
+
+  metaTitle       String? // if null, uses title
+  metaDescription String? // if null, uses excerpt
+
   featured    Boolean   @default(false)
-  published   Boolean   @default(false)   
+  published   Boolean   @default(false)
   publishedAt DateTime?
-  
-  views       Int       @default(0)
-  likes       Int       @default(0)
-  
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+
+  views Int @default(0)
+  likes Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("blog_posts")
 }
@@ -369,8 +373,63 @@ model Message {
 }
 
 model Subscriber {
-  id          Int      @id @default(autoincrement())
-  email       String   @unique
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+// ─────────────────────────────────────────────────
+// ORDERS (Payment records)
+// Created when checkout starts (status: pending)
+// Updated to "paid" by webhook after payment.captured
+//
+// provider: "razorpay"          (default; extend later if needed)
+// status:   "pending" | "paid" | "failed" | "refunded"
+//
+// Razorpay ID reference:
+//   providerOrderId   → order_xxxxxxxxxxxxxxxx  (created by backend)
+//   providerPaymentId → pay_xxxxxxxxxxxxxxxx    (set by webhook)
+//   providerSignature → HMAC-SHA256 sig         (set by webhook, for audit)
+//
+// amount is always in the smallest currency unit:
+//   INR → paise   (₹22.00 = 2200)
+// ─────────────────────────────────────────────────
+
+model Order {
+  id Int @id @default(autoincrement())
+
+  // Product snapshot (denormalised — product may change after sale)
+  productId    Int
+  productTitle String
+  productSlug  String
+
+  // Buyer info (collected in BuyModal before checkout)
+  buyerName   String
+  buyerEmail  String
+  buyerGithub String // GitHub username — used to send collaborator invite
+
+  // Payment provider
+  provider String @default("razorpay") // "razorpay" | future gateways
+
+  // Amount — smallest unit of currency (paise for INR)
+  amount   Int // e.g. 2200 = ₹22.00
+  currency String @default("inr")
+
+  // Razorpay IDs
+  providerOrderId   String  @unique // order_xxx  — set on order creation
+  providerPaymentId String? // pay_xxx    — set by webhook on capture
+  providerSignature String? // HMAC-SHA256 — set by webhook (audit trail)
+
+  // Status lifecycle
+  status String @default("pending") // pending | paid | failed | refunded
+
+  // Post-payment delivery tracking
+  receiptSent      Boolean @default(false) // receipt email fired
+  githubInviteSent Boolean @default(false) // GitHub collaborator invite sent
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("orders")
 }

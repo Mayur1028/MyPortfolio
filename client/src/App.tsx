@@ -11,7 +11,7 @@ import Home from "./pages/Home";
 import ProjectDetail from "./pages/ProjectDetail";
 import BlogList from "./pages/BlogList";
 import BlogPost from "./pages/BlogPost";
-import Store from "./pages/Store";
+import StoreList from "./pages/StoreList";
 import ProductDetail from "./pages/ProductDetail";
 
 // ── Admin pages ────────────────────────────────────────────
@@ -47,7 +47,7 @@ export default function App() {
         <Route path="projects/:id" element={<ProjectDetail />} />
         <Route path="blog" element={<BlogList />} />
         <Route path="blog/:slug" element={<BlogPost />} />
-        <Route path="store" element={<Store />} />
+        <Route path="store" element={<StoreList />} />
         <Route path="store/:id" element={<ProductDetail />} />
       </Route>
 

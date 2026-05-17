@@ -21,6 +21,9 @@ import type {
   LoginPayload,
   AuthResponse,
   Skill,
+  Order,
+  CreateOrderPayload,
+  CreateOrderResponse,
 } from "../types/index";
 
 // ─────────────────────────────────────────────────────────────────
@@ -281,6 +284,108 @@ export const subscriberApi = {
     }),
   unsubscribe: (email: string) =>
     api.delete("/subscribes/unsubscribe", { params: { email } }),
+};
+
+// ─────────────────────────────────────────────────────────────────
+// Upload (Cloudinary via backend)
+// ─────────────────────────────────────────────────────────────────
+export const uploadApi = {
+  // ...existing avatar, resume, projectImage, projectVideo...
+  avatar: (file: File) => {
+    const form = new FormData();
+    form.append("avatar", file);
+    return api.post<ApiResponse<{ url: string }>>("/upload/avatar", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+
+  resume: (file: File) => {
+    const form = new FormData();
+    form.append("resume", file);
+    return api.post<ApiResponse<{ url: string }>>("/upload/resume", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+
+  projectImage: (file: File) => {
+    const form = new FormData();
+    form.append("image", file);
+    return api.post<ApiResponse<{ url: string }>>(
+      "/upload/project-image",
+      form,
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+  },
+
+  deleteProjectImage: (url: string) =>
+    api.delete<ApiResponse<null>>("/upload/project-image", { data: { url } }),
+
+  projectVideo: (file: File, onProgress?: (pct: number) => void) => {
+    const form = new FormData();
+    form.append("video", file);
+    return api.post<ApiResponse<{ url: string }>>(
+      "/upload/project-video",
+      form,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        // Videos can be large — report upload progress so the UI can show a bar
+        onUploadProgress: (e) => {
+          if (onProgress && e.total) {
+            onProgress(Math.round((e.loaded * 100) / e.total));
+          }
+        },
+        // Override the global 10s timeout — video uploads take longer
+        timeout: 5 * 60 * 1000, // 5 minutes
+      },
+    );
+  },
+  // ── Product media ────────────────────────────────────────────
+  productImage: (file: File) => {
+    const form = new FormData();
+    form.append("image", file);
+    return api.post<ApiResponse<{ url: string }>>(
+      "/upload/product-image",
+      form,
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+  },
+
+  deleteProductImage: (url: string) =>
+    api.delete<ApiResponse<null>>("/upload/product-image", { data: { url } }),
+
+  productVideo: (file: File, onProgress?: (pct: number) => void) => {
+    const form = new FormData();
+    form.append("video", file);
+    return api.post<ApiResponse<{ url: string }>>(
+      "/upload/product-video",
+      form,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: (e) => {
+          if (onProgress && e.total) {
+            onProgress(Math.round((e.loaded * 100) / e.total));
+          }
+        },
+        timeout: 5 * 60 * 1000, // 5 minutes for large videos
+      },
+    );
+  },
+};
+
+export const paymentsApi = {
+  /**
+   * Creates a Stripe PaymentIntent on the backend.
+   * Returns a clientSecret to initialise Stripe Elements on the frontend.
+   */
+  createOrder: (data: CreateOrderPayload) =>
+    api.post<ApiResponse<CreateOrderResponse>>("/payments/create-order", data),
+
+  /** Admin: list all orders newest-first */
+  getOrders: () => api.get<ApiResponse<Order[]>>("/payments/orders"),
+
+  /** Admin: single order detail */
+  getOrder: (id: number) =>
+    api.get<ApiResponse<Order>>(`/payments/orders/${id}`),
 };
 
 export default api;

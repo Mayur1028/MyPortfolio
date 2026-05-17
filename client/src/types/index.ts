@@ -28,6 +28,8 @@ export interface Project {
   description: string;
   longDescription: string | null;
   imageUrl: string | null;
+  previewImages: string[];
+  videoUrl: string | null;
   category: ProjectCategory;
   tags: string[];
   tech: string[];
@@ -40,7 +42,7 @@ export interface Project {
   createdAt: string;
 }
 
-export type CreateProjectInput = Omit<Project, "id" | "createdAt">;
+export type CreateProjectInput = Omit<Project, "id" | "slug" | "createdAt">;
 export type UpdateProjectInput = Partial<CreateProjectInput>;
 
 // ─────────────────────────────────────────────────────────────────
@@ -52,15 +54,15 @@ export interface BlogPost {
   slug: string;
   title: string;
   excerpt: string;
-  content: string; // Markdown
-  coverImage: string | null; // Hero image
+  content: string;
+  coverImage: string | null;
   sectionImages: string; // JSON: SectionImage[]
   category: string;
   tags: string[];
   readTime: string;
-  authorName: string | null; // null = use Profile.name
-  authorTitle: string | null; // null = use Profile.title
-  authorAvatar: string | null; // null = use Profile.avatarUrl
+  authorName: string | null;
+  authorTitle: string | null;
+  authorAvatar: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
   featured: boolean;
@@ -72,16 +74,11 @@ export interface BlogPost {
   updatedAt: string;
 }
 
-// Section image shape (parsed from BlogPost.sectionImages)
 export interface SectionImage {
-  heading: string; // matches a ## heading in the content
+  heading: string;
   imageUrl: string;
   caption?: string;
 }
-
-// ─────────────────────────────────────────────────────────────────
-// Product
-// ─────────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────────
 // Product
@@ -93,31 +90,31 @@ export interface Product {
   id: number;
   slug: string;
   title: string;
-  // ── description fields ──
-  shortDescription: string; // ← ADD
-  longDescription: string | null; // ← ADD (was missing, description → split into two)
+  shortDescription: string;
+  longDescription: string | null;
   category: ProductCategory;
   price: number;
   originalPrice: number;
   badge: string | null;
   features: string[];
-  // ── new array fields ──
-  techStack: string[]; // ← ADD
-  previewImages: string[]; // ← ADD
-  requirements: string[]; // ← ADD
-  supportedPlatforms: string[]; // ← ADD
-  // ── metadata ──
-  demoUrl: string | null; // ← ADD
-  docsUrl: string | null; // ← ADD
-  version: string | null; // ← ADD
-  lastUpdated: string | null; // ← ADD
-  licenseType: string | null; // ← ADD
+  techStack: string[];
+  previewImages: string[];
+  videoUrl: string | null;
+  githubRepo: string | null;
+  requirements: string[];
+  supportedPlatforms: string[];
+  demoUrl: string | null;
+  docsUrl: string | null;
+  version: string | null;
+  lastUpdated: string | null;
+  licenseType: string | null;
   rating: number;
   reviews: number;
   sales: number;
   popular: boolean;
   createdAt: string;
 }
+
 // ─────────────────────────────────────────────────────────────────
 // Experience
 // ─────────────────────────────────────────────────────────────────
@@ -175,16 +172,10 @@ export interface Skill {
   order: number;
 }
 
-// ── 1. src/types/index.ts — update SkillCategory ─────────────────────────────
-//
-// REPLACE the existing SkillCategory interface with:
-
 export interface SkillCategory {
   id: number;
   title: string;
   icon: string;
-  /** One of: indigo | cyan | emerald | orange | rose | violet | amber | teal
-   *  Assigned by backend — determines gradient & accent color on frontend */
   colorKey: string;
   order: number;
   skills: Skill[];
@@ -201,9 +192,9 @@ export interface TechBadge {
 // ─────────────────────────────────────────────────────────────────
 // Profile
 // ─────────────────────────────────────────────────────────────────
+
 export interface Profile {
   id: number;
-  // Identity
   name: string;
   title: string;
   avatarUrl: string | null;
@@ -211,42 +202,31 @@ export interface Profile {
   location: string;
   isAvailable: boolean;
   availability: string;
-
-  // Bio fields
-  /** ≤ 160 chars — short punchy line shown under name/title in Hero */
   heroBio: string;
-  /** ≤ 600 chars — 2-3 paragraph narrative for About section (use \n for breaks) */
   aboutBio: string;
-  /** ≤ 120 chars — services/availability one-liner pill in About */
   servicesText: string;
-  /** JSON string: Highlight[] — up to 4 cards in About section */
-  aboutHighlights: string;
-
-  // Contact
+  aboutHighlights: string; // JSON string: Highlight[]
   email: string;
   phone: string | null;
-
-  // Hero stats
   yearsExperience: number;
   projectsCompleted: number;
   happyClients: number;
   productsSold: number;
-
-  // Social
   githubUrl: string | null;
   linkedinUrl: string | null;
   twitterUrl: string | null;
   websiteUrl: string | null;
-
+  showStore: boolean;
+  showBlog: boolean;
   updatedAt: string;
 }
 
-// Highlight shape (parsed from Profile.aboutHighlights)
 export interface ProfileHighlight {
-  icon: string; // emoji, e.g. "🎯"
-  title: string; // ≤ 32 chars
-  desc: string; // ≤ 100 chars
+  icon: string;
+  title: string;
+  desc: string;
 }
+
 // ─────────────────────────────────────────────────────────────────
 // Testimonial
 // ─────────────────────────────────────────────────────────────────
@@ -279,9 +259,10 @@ export interface Message {
 
 export type CreateMessageInput = Omit<Message, "id" | "read" | "createdAt">;
 
-// ─────────────────────────────────────────────────
-// AUTH
-// ─────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// Auth
+// ─────────────────────────────────────────────────────────────────
+
 export interface LoginPayload {
   email: string;
   password: string;
@@ -289,4 +270,48 @@ export interface LoginPayload {
 
 export interface AuthResponse {
   token: string;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Orders / Payments  (Razorpay)
+// ─────────────────────────────────────────────────────────────────
+
+export type OrderStatus = "pending" | "paid" | "failed" | "refunded";
+
+export interface Order {
+  id: number;
+  productId: number;
+  productTitle: string;
+  productSlug: string;
+  buyerName: string;
+  buyerEmail: string;
+  buyerGithub: string;
+  provider: string; // "razorpay"
+  amount: number; // paise — e.g. 2200 = ₹22.00
+  currency: string; // "inr"
+  providerOrderId: string; // order_xxx  — set on creation
+  providerPaymentId: string | null; // pay_xxx    — set by webhook on capture
+  providerSignature: string | null; // HMAC sig   — set by webhook (audit)
+  status: OrderStatus;
+  receiptSent: boolean;
+  githubInviteSent: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Payload sent by BuyModal to POST /api/payments/create-order
+export interface CreateOrderPayload {
+  productSlug: string;
+  buyerName: string;
+  buyerEmail: string;
+  buyerGithub: string;
+}
+
+// Response from POST /api/payments/create-order
+// Frontend passes these to new window.Razorpay({ ... }).open()
+export interface CreateOrderResponse {
+  orderId: string; // order_xxx — Razorpay order id
+  amount: number; // paise
+  currency: string; // "INR"
+  keyId: string; // rzp_test_xxx — safe to expose, used by Razorpay Checkout
 }

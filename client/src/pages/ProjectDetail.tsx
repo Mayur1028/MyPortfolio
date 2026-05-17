@@ -11,182 +11,142 @@ const DEMO: Project[] = [
     id: 1,
     slug: "cloudsync-pro",
     title: "CloudSync Pro",
-    description:
-      "A powerful cloud storage and sync solution with real-time collaboration features.",
-    longDescription: `CloudSync Pro is a full-featured cloud storage platform that enables teams to collaborate in real time. The system supports file versioning, shared workspaces, granular permission controls, and end-to-end encryption.
-
-The backend is built on a microservices architecture deployed across AWS regions for high availability. A WebSocket-powered presence system shows who is currently viewing or editing a document, enabling truly collaborative workflows.
-
-Key technical challenges included building a conflict-resolution engine for simultaneous edits, designing an efficient delta-sync protocol to minimise bandwidth, and implementing zero-knowledge encryption so that even the server cannot read user files.`,
+    description: "Cloud storage with real-time collaboration and file syncing.",
+    longDescription:
+      "A scalable cloud storage platform with real-time sync, version control, and team collaboration.",
     category: "SaaS",
     featured: true,
     stars: 245,
     forks: 42,
-    tags: ["Next.js", "PostgreSQL", "AWS", "Stripe", "Redis", "TypeScript"],
-    tech: [
-      "Next.js 14",
-      "TypeScript",
-      "PostgreSQL",
-      "Prisma ORM",
-      "AWS S3",
-      "AWS Lambda",
-      "Redis",
-      "Stripe",
-      "Socket.io",
-      "Docker",
+    tags: ["Next.js", "AWS", "Redis"],
+    tech: ["Next.js", "TypeScript", "AWS S3", "Redis"],
+
+    imageUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa",
+
+    previewImages: [
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f",
+      "https://images.unsplash.com/photo-1498050108023-c5249f4df085",
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71",
     ],
+
+    videoUrl: "https://www.youtube.com/watch?v=Ke90Tje7VS0",
+
     liveUrl: "https://example.com",
     githubUrl: "https://github.com",
-    imageUrl: null,
     order: 0,
     createdAt: "",
   },
+
   {
     id: 2,
     slug: "taskflow",
     title: "TaskFlow",
-    description:
-      "Project management tool with Kanban boards, time tracking, and team collaboration.",
-    longDescription: `TaskFlow is a modern project management application that combines Kanban-style boards with powerful time-tracking and reporting features.
-
-The real-time collaboration engine uses WebSockets to synchronise board state across all connected clients without requiring page refreshes.
-
-The backend exposes a GraphQL API consumed by both the web client and a planned mobile app.`,
+    description: "Kanban-based project management tool with collaboration.",
+    longDescription:
+      "Manage tasks, track progress, and collaborate in real-time using Kanban boards.",
     category: "Web Apps",
     featured: true,
     stars: 189,
     forks: 28,
-    tags: ["React", "Node.js", "MongoDB", "Socket.io", "GraphQL"],
-    tech: [
-      "React 18",
-      "TypeScript",
-      "Node.js",
-      "Express",
-      "MongoDB",
-      "GraphQL",
-      "Apollo",
-      "Socket.io",
+    tags: ["React", "Node.js", "MongoDB"],
+    tech: ["React", "Node.js", "MongoDB", "Socket.io"],
+
+    imageUrl: "https://images.unsplash.com/photo-1557804506-669a67965ba0",
+
+    previewImages: [
+      "https://images.unsplash.com/photo-1519389950473-47ba0277781c",
+      "https://images.unsplash.com/photo-1522202176988-66273c2fd55f",
     ],
+
+    videoUrl: "https://www.youtube.com/watch?v=j9WZyLZCBzs",
+
     liveUrl: "https://example.com",
     githubUrl: null,
-    imageUrl: null,
     order: 1,
     createdAt: "",
   },
+
   {
     id: 3,
     slug: "devkit-cli",
     title: "DevKit CLI",
-    description:
-      "Command-line toolkit for developers with scaffolding, code generation, and project management.",
-    longDescription: `DevKit CLI is an open-source developer productivity tool that automates repetitive setup tasks. With a single command, developers can scaffold a new project with their preferred stack.
-
-The plugin architecture allows the community to contribute generators for new frameworks and tools.
-
-Since launch the tool has been installed over 50,000 times and has an active community of 200+ contributors.`,
+    description: "CLI tool to scaffold projects instantly.",
+    longDescription:
+      "Boost developer productivity with automated project setup and templates.",
     category: "Open Source",
     featured: true,
     stars: 512,
     forks: 87,
-    tags: ["TypeScript", "Node.js", "CLI", "Inquirer", "Chalk"],
-    tech: [
-      "TypeScript",
-      "Node.js",
-      "Commander.js",
-      "Inquirer.js",
-      "Chalk",
-      "EJS Templates",
-      "GitHub Actions",
+    tags: ["CLI", "Node.js"],
+    tech: ["Node.js", "Commander.js"],
+
+    imageUrl: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4",
+
+    previewImages: [
+      "https://images.unsplash.com/photo-1518770660439-4636190af475",
     ],
+
+    videoUrl: "https://www.youtube.com/watch?v=TlB_eWDSMt4",
+
     liveUrl: null,
     githubUrl: "https://github.com",
-    imageUrl: null,
     order: 2,
     createdAt: "",
   },
+
   {
     id: 4,
     slug: "fintrack-mobile",
     title: "FinTrack Mobile",
-    description:
-      "Personal finance tracker with bank sync, spending insights, and budget planning.",
-    longDescription: `FinTrack is a mobile-first personal finance application. It syncs with bank accounts via Plaid and provides real-time spending insights and budget alerts.
-
-The app uses React Native with Expo for cross-platform support, and Firebase for real-time notifications.`,
+    description: "Mobile app for expense tracking and budgeting.",
+    longDescription:
+      "Track spending, analyze finances, and manage budgets easily.",
     category: "Mobile",
     featured: false,
     stars: 98,
     forks: 14,
-    tags: ["React Native", "Expo", "Plaid", "Firebase"],
-    tech: [
-      "React Native",
-      "Expo",
-      "TypeScript",
-      "Plaid API",
-      "Firebase",
-      "Redux",
+    tags: ["React Native", "Firebase"],
+    tech: ["React Native", "Expo", "Firebase"],
+
+    imageUrl: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d",
+
+    previewImages: [
+      "https://images.unsplash.com/photo-1523275335684-37898b6baf30",
     ],
+
+    videoUrl: "https://www.youtube.com/watch?v=0-S5a0eXPoc",
+
     liveUrl: "https://example.com",
     githubUrl: "https://github.com",
-    imageUrl: null,
     order: 3,
     createdAt: "",
   },
+
   {
     id: 5,
     slug: "ui-forge",
     title: "UI Forge",
-    description:
-      "Design system and component library with 80+ accessible, themeable UI primitives.",
-    longDescription: `UI Forge is a comprehensive design system built with accessibility and customisation at its core. It ships with 80+ components all built on Radix UI primitives.
-
-Every component is fully typed with TypeScript, documented with Storybook, and tested with Vitest.`,
+    description: "Reusable UI component library.",
+    longDescription:
+      "A modern design system with customizable and accessible components.",
     category: "Open Source",
     featured: false,
     stars: 334,
     forks: 56,
-    tags: ["React", "TypeScript", "Storybook", "Radix UI"],
-    tech: [
-      "React",
-      "TypeScript",
-      "Radix UI",
-      "Storybook",
-      "Vitest",
-      "CSS Variables",
+    tags: ["React", "Storybook"],
+    tech: ["React", "TypeScript", "Storybook"],
+
+    imageUrl: "https://images.unsplash.com/photo-1559028012-481c04fa702d",
+
+    previewImages: [
+      "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8",
     ],
+
+    videoUrl: "https://www.youtube.com/watch?v=w7ejDZ8SWv8",
+
     liveUrl: null,
     githubUrl: "https://github.com",
-    imageUrl: null,
     order: 4,
-    createdAt: "",
-  },
-  {
-    id: 6,
-    slug: "saas-starter",
-    title: "SaaS Starter Kit",
-    description:
-      "Production-ready SaaS boilerplate with auth, billing, teams, and admin panel.",
-    longDescription: `SaaS Starter Kit gives you everything you need to launch a SaaS product in days instead of months. Auth, billing, multi-tenancy, and an admin panel are all pre-built.
-
-Built on Next.js App Router with Prisma, Stripe, and NextAuth. Fully typed end-to-end.`,
-    category: "SaaS",
-    featured: false,
-    stars: 421,
-    forks: 73,
-    tags: ["Next.js", "Prisma", "Stripe", "NextAuth", "Tailwind"],
-    tech: [
-      "Next.js 14",
-      "TypeScript",
-      "Prisma",
-      "PostgreSQL",
-      "Stripe",
-      "NextAuth",
-      "Tailwind CSS",
-    ],
-    liveUrl: "https://example.com",
-    githubUrl: "https://github.com",
-    imageUrl: null,
-    order: 5,
     createdAt: "",
   },
 ];
@@ -221,6 +181,308 @@ function useInView(threshold = 0.1) {
     return () => obs.disconnect();
   }, [threshold]);
   return { ref, inView };
+}
+
+// ── MediaGallery ──────────────────────────────────────────────────────────────
+function MediaGallery({
+  images,
+  videoUrl,
+  accentColor,
+}: {
+  images: string[];
+  videoUrl: string | null;
+  accentColor: string;
+}) {
+  const [lightbox, setLightbox] = useState<number | null>(null);
+
+  const isYoutube =
+    videoUrl &&
+    (videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be"));
+
+  // Convert youtube watch URL → embed URL
+  const embedUrl = (() => {
+    if (!isYoutube || !videoUrl) return null;
+    const match = videoUrl.match(/(?:v=|youtu\.be\/)([^&?/]+)/);
+    return match ? `https://www.youtube.com/embed/${match[1]}` : null;
+  })();
+
+  if (images.length === 0 && !videoUrl) return null;
+
+  return (
+    <>
+      {/* Lightbox */}
+      {lightbox !== null && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0,0,0,0.92)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 24,
+          }}
+          onClick={() => setLightbox(null)}
+        >
+          <button
+            onClick={() => setLightbox(null)}
+            style={{
+              position: "absolute",
+              top: 20,
+              right: 20,
+              background: "rgba(255,255,255,0.1)",
+              border: "1px solid rgba(255,255,255,0.2)",
+              borderRadius: "50%",
+              width: 40,
+              height: 40,
+              color: "#fff",
+              fontSize: 20,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            ×
+          </button>
+          {/* Prev */}
+          {images.length > 1 && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightbox((lightbox - 1 + images.length) % images.length);
+              }}
+              style={{
+                position: "absolute",
+                left: 20,
+                background: "rgba(255,255,255,0.1)",
+                border: "1px solid rgba(255,255,255,0.2)",
+                borderRadius: "50%",
+                width: 44,
+                height: 44,
+                color: "#fff",
+                fontSize: 20,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              ‹
+            </button>
+          )}
+          <img
+            src={images[lightbox]}
+            alt={`Preview ${lightbox + 1}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: "90vw",
+              maxHeight: "85vh",
+              objectFit: "contain",
+              borderRadius: 8,
+            }}
+          />
+          {/* Next */}
+          {images.length > 1 && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightbox((lightbox + 1) % images.length);
+              }}
+              style={{
+                position: "absolute",
+                right: 20,
+                background: "rgba(255,255,255,0.1)",
+                border: "1px solid rgba(255,255,255,0.2)",
+                borderRadius: "50%",
+                width: 44,
+                height: 44,
+                color: "#fff",
+                fontSize: 20,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              ›
+            </button>
+          )}
+          {/* Counter */}
+          <div
+            style={{
+              position: "absolute",
+              bottom: 20,
+              left: "50%",
+              transform: "translateX(-50%)",
+              color: "rgba(255,255,255,0.5)",
+              fontSize: 13,
+            }}
+          >
+            {lightbox + 1} / {images.length}
+          </div>
+        </div>
+      )}
+
+      <section className="pd-section">
+        <h2 className="pd-section-title">Project Media</h2>
+
+        {/* Image grid */}
+        {images.length > 0 && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                images.length === 1
+                  ? "1fr"
+                  : images.length === 2
+                    ? "1fr 1fr"
+                    : "1fr 1fr 1fr",
+              gap: 10,
+            }}
+          >
+            {images.map((url, i) => (
+              <div
+                key={i}
+                onClick={() => setLightbox(i)}
+                style={{
+                  position: "relative",
+                  aspectRatio: "16/9",
+                  borderRadius: "var(--radius-lg)",
+                  overflow: "hidden",
+                  cursor: "zoom-in",
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border-default)",
+                  transition: "transform 180ms, border-color 180ms",
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.transform =
+                    "scale(1.02)";
+                  (e.currentTarget as HTMLElement).style.borderColor =
+                    accentColor;
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.transform = "scale(1)";
+                  (e.currentTarget as HTMLElement).style.borderColor =
+                    "var(--border-default)";
+                }}
+              >
+                <img
+                  src={url}
+                  alt={`Preview ${i + 1}`}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+                {i === 0 && images.length > 1 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: 8,
+                      left: 8,
+                      fontSize: 9,
+                      fontWeight: 700,
+                      background: `${accentColor}cc`,
+                      color: "#fff",
+                      borderRadius: 4,
+                      padding: "2px 6px",
+                      letterSpacing: "0.05em",
+                    }}
+                  >
+                    COVER
+                  </span>
+                )}
+                {/* Zoom hint on hover */}
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "rgba(0,0,0,0)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    transition: "background 180ms",
+                  }}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLElement).style.background =
+                      "rgba(0,0,0,0.25)";
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLElement).style.background =
+                      "rgba(0,0,0,0)";
+                  }}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="rgba(255,255,255,0)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ transition: "stroke 180ms" }}
+                    onMouseEnter={(e) => {
+                      (e.currentTarget as SVGElement).style.stroke =
+                        "rgba(255,255,255,0.9)";
+                    }}
+                    onMouseLeave={(e) => {
+                      (e.currentTarget as SVGElement).style.stroke =
+                        "rgba(255,255,255,0)";
+                    }}
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    <line x1="11" y1="8" x2="11" y2="14" />
+                    <line x1="8" y1="11" x2="14" y2="11" />
+                  </svg>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Video */}
+        {videoUrl && (
+          <div
+            style={{
+              borderRadius: "var(--radius-xl)",
+              overflow: "hidden",
+              border: "1px solid var(--border-default)",
+              background: "var(--bg-elevated)",
+              marginTop: images.length > 0 ? 16 : 0,
+            }}
+          >
+            {isYoutube && embedUrl ? (
+              <iframe
+                src={embedUrl}
+                title="Project demo video"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                style={{
+                  width: "100%",
+                  aspectRatio: "16/9",
+                  display: "block",
+                  border: "none",
+                }}
+              />
+            ) : (
+              <video
+                src={videoUrl}
+                controls
+                style={{
+                  width: "100%",
+                  maxHeight: 480,
+                  display: "block",
+                  background: "#000",
+                }}
+                preload="metadata"
+              />
+            )}
+          </div>
+        )}
+      </section>
+    </>
+  );
 }
 
 export default function ProjectDetail() {
@@ -455,6 +717,15 @@ export default function ProjectDetail() {
               ))}
             </div>
           </section>
+
+          {/* ── Media Gallery ─────────────────────────────────────────── */}
+          {((project.previewImages ?? []).length > 0 || project.videoUrl) && (
+            <MediaGallery
+              images={project.previewImages ?? []}
+              videoUrl={project.videoUrl ?? null}
+              accentColor={cc}
+            />
+          )}
 
           {(project.tech ?? []).length > 0 && (
             <section className="pd-section" ref={techRef}>

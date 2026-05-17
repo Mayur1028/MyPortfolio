@@ -664,7 +664,6 @@ export default function BlogSection() {
 const CSS = `
 .blog-section {
   padding: 100px 24px;
-  background: var(--bg-page);
   position: relative;
   overflow: hidden;
 }

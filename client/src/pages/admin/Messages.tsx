@@ -1,5 +1,6 @@
 // src/pages/admin/Messages.tsx
 // Admin messages inbox — view contact submissions, reply via email
+// MOBILE RESPONSIVE VERSION
 
 import { useState } from "react";
 import {
@@ -31,7 +32,6 @@ function formatDateFull(iso: string) {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
     hour12: true,
   });
 }
@@ -54,8 +54,7 @@ const AVATAR_COLORS = [
   ["#ef4444", "#f87171"],
 ];
 function getAvatarColor(name: string) {
-  const idx = name.charCodeAt(0) % AVATAR_COLORS.length;
-  return AVATAR_COLORS[idx];
+  return AVATAR_COLORS[name.charCodeAt(0) % AVATAR_COLORS.length];
 }
 
 const SUBJECT_LABELS: Record<string, string> = {
@@ -66,17 +65,10 @@ const SUBJECT_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-// ─── Types ───────────────────────────────────────────────────────
 type FilterTab = "all" | "unread" | "starred";
 
-// ─── Reply modal ─────────────────────────────────────────────────
-function ReplyPanel({
-  message,
-  onClose,
-}: {
-  message: Message;
-  onClose: () => void;
-}) {
+// ─── Reply panel ─────────────────────────────────────────────────
+function ReplyPanel({ message }: { message: Message }) {
   const [body, setBody] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     "idle",
@@ -86,7 +78,6 @@ function ReplyPanel({
     if (!body.trim()) return;
     setStatus("sending");
     try {
-      // Call backend which sends email via nodemailer
       const res = await fetch(
         `${import.meta.env.VITE_API_URL || "http://localhost:4000/api"}/messages/${message.id}/reply`,
         {
@@ -106,7 +97,6 @@ function ReplyPanel({
   }
 
   async function handleSaveDraft() {
-    // Persist draft to localStorage keyed by message id
     localStorage.setItem(`draft_${message.id}`, body);
     alert("Draft saved locally.");
   }
@@ -140,20 +130,20 @@ function ReplyPanel({
           />
           {status === "error" && (
             <p style={{ fontSize: 12, color: "#ef4444", marginTop: 4 }}>
-              Failed to send. Please try again.
+              Failed to send. Try again.
             </p>
           )}
           <div className="msg-reply-actions">
             <button
               className="btn btn-secondary"
-              style={{ fontSize: 13, padding: "8px 16px" }}
+              style={{ fontSize: 13, padding: "8px 14px" }}
               onClick={handleSaveDraft}
             >
               Save Draft
             </button>
             <button
               className="btn btn-primary"
-              style={{ fontSize: 13, padding: "8px 16px" }}
+              style={{ fontSize: 13, padding: "8px 14px" }}
               onClick={handleSend}
               disabled={!body.trim() || status === "sending"}
             >
@@ -180,11 +170,13 @@ function MessageDetail({
   onDelete,
   onStar,
   starred,
+  onBack,
 }: {
   message: Message;
   onDelete: (id: number) => void;
   onStar: (id: number) => void;
   starred: boolean;
+  onBack?: () => void;
 }) {
   const [colors] = useState(() => getAvatarColor(message.name));
 
@@ -192,6 +184,15 @@ function MessageDetail({
     <div className="msg-detail">
       {/* Toolbar */}
       <div className="msg-detail-toolbar">
+        {onBack && (
+          <button
+            className="msg-tool-btn msg-back-btn"
+            onClick={onBack}
+            title="Back"
+          >
+            <BackIcon />
+          </button>
+        )}
         <button
           className={`msg-tool-btn${starred ? " msg-tool-starred" : ""}`}
           title="Star"
@@ -211,16 +212,14 @@ function MessageDetail({
         </button>
       </div>
 
-      {/* Subject */}
       <h2 className="msg-detail-subject">
         {SUBJECT_LABELS[message.subject] ?? message.subject} —{" "}
         {message.name.split(" ")[0]}
       </h2>
 
-      {/* Sender row */}
       <div className="msg-detail-sender">
         <div
-          className="msg-avatar"
+          className="msg-avatar msg-avatar-lg"
           style={{
             background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})`,
           }}
@@ -239,7 +238,6 @@ function MessageDetail({
 
       <div className="msg-divider" />
 
-      {/* Body */}
       <div className="msg-detail-body">
         {message.message
           .split("\n")
@@ -248,8 +246,7 @@ function MessageDetail({
           )}
       </div>
 
-      {/* Reply panel */}
-      <ReplyPanel message={message} onClose={() => {}} />
+      <ReplyPanel message={message} />
     </div>
   );
 }
@@ -310,16 +307,22 @@ export default function AdminMessages() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterTab>("all");
   const [starred, setStarred] = useState<Set<number>>(new Set());
+  // Mobile: track if we're showing detail panel
+  const [showDetail, setShowDetail] = useState(false);
 
   function handleSelect(msg: Message) {
     setSelected(msg);
+    setShowDetail(true);
     if (!msg.read) markReadMutation.mutate(msg.id);
   }
 
   function handleDelete(id: number) {
     deleteMutation.mutate(id, {
       onSuccess: () => {
-        if (selected?.id === id) setSelected(null);
+        if (selected?.id === id) {
+          setSelected(null);
+          setShowDetail(false);
+        }
       },
     });
   }
@@ -352,10 +355,9 @@ export default function AdminMessages() {
   return (
     <>
       <style>{CSS}</style>
-      <div className="msg-page">
+      <div className={`msg-page${showDetail ? " msg-detail-open" : ""}`}>
         {/* ── Left sidebar ── */}
         <div className="msg-sidebar">
-          {/* Header */}
           <div className="msg-sidebar-header">
             <h1 className="msg-page-title">Messages</h1>
             <p className="msg-page-sub">
@@ -363,7 +365,6 @@ export default function AdminMessages() {
             </p>
           </div>
 
-          {/* Search */}
           <div className="msg-search-wrap">
             <SearchIcon />
             <input
@@ -374,7 +375,6 @@ export default function AdminMessages() {
             />
           </div>
 
-          {/* Filter tabs */}
           <div className="msg-filter-tabs">
             {(["all", "unread", "starred"] as FilterTab[]).map((t) => (
               <button
@@ -383,18 +383,25 @@ export default function AdminMessages() {
                 onClick={() => setFilter(t)}
               >
                 {t.charAt(0).toUpperCase() + t.slice(1)}
+                {t === "unread" && unreadCount > 0 && (
+                  <span className="msg-unread-badge">{unreadCount}</span>
+                )}
               </button>
             ))}
           </div>
 
-          {/* List */}
           <div className="msg-list">
             {isLoading ? (
               [...Array(5)].map((_, i) => (
                 <div key={i} className="msg-row-skeleton">
                   <div
                     className="sk"
-                    style={{ width: 40, height: 40, borderRadius: "50%" }}
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: "50%",
+                      flexShrink: 0,
+                    }}
                   />
                   <div
                     style={{
@@ -441,6 +448,7 @@ export default function AdminMessages() {
               onDelete={handleDelete}
               onStar={handleStar}
               starred={starred.has(selected.id)}
+              onBack={() => setShowDetail(false)}
             />
           ) : (
             <div className="msg-detail-empty">
@@ -458,8 +466,9 @@ export default function AdminMessages() {
 const CSS = `
 .msg-page {
   display: flex;
-  height: calc(100vh - var(--nav-height));
+  height: calc(100vh - var(--nav-height, 60px));
   overflow: hidden;
+  position: relative;
 }
 
 /* ── Sidebar ── */
@@ -471,14 +480,39 @@ const CSS = `
   flex-direction: column;
   background: var(--bg-card);
   overflow: hidden;
+  transition: transform 0.25s ease;
+}
+
+/* ── Mobile: sidebar takes full width, detail slides over ── */
+@media (max-width: 680px) {
+  .msg-sidebar {
+    width: 100%;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .msg-detail-col {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    transform: translateX(100%);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .msg-page.msg-detail-open .msg-detail-col {
+    transform: translateX(0);
+  }
+}
+
+@media (min-width: 681px) and (max-width: 900px) {
+  .msg-sidebar { width: 240px; }
 }
 
 .msg-sidebar-header {
-  padding: 20px 16px 12px;
+  padding: 16px 14px 10px;
 }
 
 .msg-page-title {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
   letter-spacing: -0.02em;
@@ -494,6 +528,8 @@ const CSS = `
   position: relative;
   padding: 0 12px 10px;
   color: var(--text-faint);
+  display: flex;
+  align-items: center;
 }
 
 .msg-search-wrap svg {
@@ -506,7 +542,7 @@ const CSS = `
 
 .msg-search {
   width: 100%;
-  padding: 9px 12px 9px 36px;
+  padding: 8px 12px 8px 34px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
@@ -514,13 +550,10 @@ const CSS = `
   font-family: var(--font-sans);
   font-size: 13px;
   outline: none;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color 150ms, box-shadow 150ms;
 }
 .msg-search::placeholder { color: var(--text-faint); }
-.msg-search:focus {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px var(--accent-primary-10);
-}
+.msg-search:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-primary-10); }
 
 .msg-filter-tabs {
   display: flex;
@@ -530,27 +563,39 @@ const CSS = `
 
 .msg-filter-tab {
   flex: 1;
-  padding: 6px;
+  padding: 6px 4px;
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
   color: var(--text-muted);
   cursor: pointer;
   font-family: var(--font-sans);
-  transition: all var(--transition-fast);
+  transition: all 150ms;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 .msg-filter-tab:hover { background: var(--bg-elevated); color: var(--text-primary); }
-.msg-filter-tab.active {
-  background: var(--accent-primary-15);
-  color: var(--accent-primary-h);
-  border-color: var(--accent-primary-20);
+.msg-filter-tab.active { background: var(--accent-primary-15); color: var(--accent-primary-h); border-color: var(--accent-primary-20); }
+
+.msg-unread-badge {
+  background: var(--accent-primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 99px;
+  padding: 1px 5px;
+  min-width: 18px;
+  text-align: center;
 }
 
 .msg-list {
   flex: 1;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* ── Message row ── */
@@ -558,13 +603,14 @@ const CSS = `
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 11px 13px;
   cursor: pointer;
   border-bottom: 1px solid var(--border-subtle);
-  transition: background var(--transition-fast);
+  transition: background 150ms;
   position: relative;
 }
 .msg-row:hover { background: var(--bg-surface); }
+.msg-row:active { background: var(--accent-primary-10); }
 .msg-row-active { background: var(--accent-primary-10) !important; }
 .msg-row-unread .msg-row-name { font-weight: 700; }
 .msg-row-unread::before {
@@ -580,42 +626,37 @@ const CSS = `
 }
 
 .msg-avatar {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: #fff;
   flex-shrink: 0;
   letter-spacing: 0.02em;
 }
 
+.msg-avatar-lg {
+  width: 42px;
+  height: 42px;
+  font-size: 14px;
+}
+
 .msg-row-body { flex: 1; min-width: 0; }
-.msg-row-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
-.msg-row-name { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.msg-row-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; gap: 8px; }
+.msg-row-name { font-size: 13px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .msg-row-date { font-size: 11px; color: var(--text-faint); flex-shrink: 0; }
 .msg-row-subject { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; font-weight: 500; }
-.msg-row-preview {
-  font-size: 11px; color: var(--text-faint);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+.msg-row-preview { font-size: 11px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── Skeleton ── */
-.msg-row-skeleton {
-  display: flex; gap: 10px; padding: 12px 14px; align-items: flex-start;
-}
-.sk {
-  background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-surface) 50%, var(--bg-elevated) 75%);
-  background-size: 200% 100%;
-  animation: sk-shimmer 1.4s ease-in-out infinite;
-  border-radius: 4px;
-}
+.msg-row-skeleton { display: flex; gap: 10px; padding: 11px 13px; align-items: flex-start; }
+.sk { background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-surface) 50%, var(--bg-elevated) 75%); background-size: 200% 100%; animation: sk-shimmer 1.4s ease-in-out infinite; border-radius: 4px; }
 @keyframes sk-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
-/* ── Empty ── */
 .msg-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; color: var(--text-muted); font-size: 13px; }
 
 /* ── Detail column ── */
@@ -623,20 +664,27 @@ const CSS = `
   flex: 1;
   overflow-y: auto;
   background: var(--bg-page);
+  -webkit-overflow-scrolling: touch;
 }
 
 .msg-detail {
   display: flex;
   flex-direction: column;
-  padding: 24px 28px;
-  height: 100%;
+  padding: 18px 20px;
+  min-height: 100%;
   gap: 0;
+  box-sizing: border-box;
+}
+
+@media (min-width: 681px) {
+  .msg-detail { padding: 22px 26px; }
 }
 
 .msg-detail-toolbar {
   display: flex;
   gap: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+  align-items: center;
 }
 
 .msg-tool-btn {
@@ -650,66 +698,72 @@ const CSS = `
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all 150ms;
   font-family: var(--font-sans);
+  flex-shrink: 0;
 }
 .msg-tool-btn:hover { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-strong); }
 .msg-tool-starred { color: #f59e0b !important; border-color: rgba(245,158,11,0.3) !important; background: rgba(245,158,11,0.08) !important; }
 .msg-tool-danger:hover { color: #ef4444 !important; border-color: rgba(239,68,68,0.3) !important; }
 
+/* Back button only shown on mobile */
+.msg-back-btn { display: flex; }
+@media (min-width: 681px) { .msg-back-btn { display: none; } }
+
 .msg-detail-subject {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--text-primary);
   letter-spacing: -0.02em;
-  margin-bottom: 16px;
-  line-height: 1.3;
+  margin-bottom: 14px;
+  line-height: 1.35;
+}
+
+@media (min-width: 681px) {
+  .msg-detail-subject { font-size: 20px; }
 }
 
 .msg-detail-sender {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
 }
 
-.msg-detail-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-.msg-detail-email {
-  font-size: 12px;
-  color: var(--text-muted);
-}
+.msg-detail-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.msg-detail-email { font-size: 12px; color: var(--text-muted); word-break: break-all; }
 
 .msg-detail-time {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 4px;
+  font-size: 11px;
   color: var(--text-faint);
   margin-left: auto;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
-.msg-divider {
-  height: 1px;
-  background: var(--border-subtle);
-  margin-bottom: 20px;
+@media (max-width: 480px) {
+  .msg-detail-time {
+    margin-left: 0;
+    width: 100%;
+  }
 }
+
+.msg-divider { height: 1px; background: var(--border-subtle); margin-bottom: 16px; }
 
 .msg-detail-body {
   font-size: 14px;
   line-height: 1.8;
   color: var(--text-secondary);
-  margin-bottom: 28px;
+  margin-bottom: 20px;
   flex: 1;
 }
 
 .msg-detail-body p {
-  margin-bottom: 12px;
-  font-weight: 600;
+  margin-bottom: 10px;
 }
 
 /* ── Reply panel ── */
@@ -717,7 +771,7 @@ const CSS = `
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  padding: 16px;
+  padding: 14px;
 }
 
 .msg-reply-header {
@@ -732,8 +786,8 @@ const CSS = `
 
 .msg-reply-textarea {
   width: 100%;
-  min-height: 100px;
-  padding: 12px 14px;
+  min-height: 90px;
+  padding: 10px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
@@ -743,13 +797,11 @@ const CSS = `
   outline: none;
   resize: vertical;
   line-height: 1.6;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color 150ms, box-shadow 150ms;
+  box-sizing: border-box;
 }
 .msg-reply-textarea::placeholder { color: var(--text-faint); }
-.msg-reply-textarea:focus {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px var(--accent-primary-10);
-}
+.msg-reply-textarea:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-primary-10); }
 .msg-reply-textarea:disabled { opacity: 0.6; }
 
 .msg-reply-actions {
@@ -757,6 +809,12 @@ const CSS = `
   justify-content: flex-end;
   gap: 8px;
   margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 380px) {
+  .msg-reply-actions { flex-direction: column; }
+  .msg-reply-actions .btn { width: 100%; justify-content: center; }
 }
 
 .msg-reply-sent {
@@ -766,10 +824,11 @@ const CSS = `
   font-size: 13px;
   color: #22c55e;
   padding: 8px 0;
+  flex-wrap: wrap;
 }
 
 .msg-reply-again {
-  margin-left: 8px;
+  margin-left: 6px;
   font-size: 12px;
   color: var(--accent-primary-h);
   background: none;
@@ -786,6 +845,7 @@ const CSS = `
   align-items: center;
   justify-content: center;
   height: 100%;
+  min-height: 300px;
   gap: 12px;
   color: var(--text-faint);
   font-size: 14px;
@@ -916,6 +976,21 @@ function SendIcon() {
     >
       <line x1="22" y1="2" x2="11" y2="13" />
       <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </svg>
+  );
+}
+function BackIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <polyline points="15 18 9 12 15 6" />
     </svg>
   );
 }

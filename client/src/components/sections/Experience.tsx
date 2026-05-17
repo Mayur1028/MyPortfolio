@@ -5,6 +5,7 @@
 //  - Glowing timeline dot + gradient connector
 //  - Type badge (Full-time / Freelance / etc.)
 //  - Falls back to rich DEMO data when DB is empty
+//  - MOBILE RESPONSIVE: full reflow at 640px / 480px / 360px
 
 import { useRef, useEffect, useState } from "react";
 import { useExperiences } from "../../hooks/useExperiences";
@@ -159,11 +160,10 @@ function ExperienceCard({
   isLast: boolean;
   animate: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(index === 0);
   const [hovered, setHovered] = useState(false);
   const tc = typeColor(exp.type);
   const delay = index * 120;
-
   const isEven = index % 2 === 0;
 
   return (
@@ -175,9 +175,8 @@ function ExperienceCard({
         transition: `opacity 0.65s ease ${delay}ms, transform 0.65s ease ${delay}ms`,
       }}
     >
-      {/* ── Timeline spine (left column) ── */}
+      {/* ── Timeline spine (left column) — hidden on mobile via CSS ── */}
       <div className="exp-spine">
-        {/* Glowing dot */}
         <div
           className="exp-dot"
           style={{
@@ -186,7 +185,6 @@ function ExperienceCard({
               : "0 0 0 3px rgba(99,102,241,0.15)",
           }}
         />
-        {/* Connector line */}
         {!isLast && <div className="exp-line" />}
       </div>
 
@@ -221,7 +219,7 @@ function ExperienceCard({
               {exp.company.charAt(0)}
             </div>
 
-            <div>
+            <div className="exp-title-group">
               <h3 className="exp-title">{exp.title}</h3>
               <div className="exp-company-row">
                 <span className="exp-company">{exp.company}</span>
@@ -234,7 +232,7 @@ function ExperienceCard({
             </div>
           </div>
 
-          {/* Right: period + type badge */}
+          {/* Right: period + type badge — stacks on mobile */}
           <div className="exp-right-meta">
             <span className="exp-period">{exp.period}</span>
             <span
@@ -267,7 +265,7 @@ function ExperienceCard({
           <div
             className="exp-achievements"
             style={{
-              maxHeight: expanded ? `${exp.achievements.length * 44}px` : "0px",
+              maxHeight: expanded ? `${exp.achievements.length * 52}px` : "0px",
               opacity: expanded ? 1 : 0,
             }}
           >
@@ -331,8 +329,8 @@ function SkeletonCard({ delay }: { delay: number }) {
             <div
               className="sk-block"
               style={{
-                width: 48,
-                height: 48,
+                width: 44,
+                height: 44,
                 borderRadius: "var(--radius-lg)",
                 flexShrink: 0,
                 animationDelay: `${delay}ms`,
@@ -342,8 +340,8 @@ function SkeletonCard({ delay }: { delay: number }) {
               <div
                 className="sk-block"
                 style={{
-                  width: 200,
-                  height: 18,
+                  width: 180,
+                  height: 16,
                   borderRadius: 6,
                   animationDelay: `${delay}ms`,
                 }}
@@ -351,8 +349,8 @@ function SkeletonCard({ delay }: { delay: number }) {
               <div
                 className="sk-block"
                 style={{
-                  width: 140,
-                  height: 13,
+                  width: 120,
+                  height: 12,
                   borderRadius: 6,
                   animationDelay: `${delay}ms`,
                 }}
@@ -370,7 +368,7 @@ function SkeletonCard({ delay }: { delay: number }) {
             <div
               className="sk-block"
               style={{
-                width: 100,
+                width: 90,
                 height: 14,
                 borderRadius: 6,
                 animationDelay: `${delay}ms`,
@@ -379,7 +377,7 @@ function SkeletonCard({ delay }: { delay: number }) {
             <div
               className="sk-block"
               style={{
-                width: 72,
+                width: 64,
                 height: 22,
                 borderRadius: 99,
                 animationDelay: `${delay}ms`,
@@ -388,36 +386,21 @@ function SkeletonCard({ delay }: { delay: number }) {
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div
-            className="sk-block"
-            style={{
-              width: "100%",
-              height: 14,
-              borderRadius: 6,
-              animationDelay: `${delay}ms`,
-            }}
-          />
-          <div
-            className="sk-block"
-            style={{
-              width: "85%",
-              height: 14,
-              borderRadius: 6,
-              animationDelay: `${delay}ms`,
-            }}
-          />
-          <div
-            className="sk-block"
-            style={{
-              width: "70%",
-              height: 14,
-              borderRadius: 6,
-              animationDelay: `${delay}ms`,
-            }}
-          />
+          {["100%", "85%", "70%"].map((w, i) => (
+            <div
+              key={i}
+              className="sk-block"
+              style={{
+                width: w,
+                height: 13,
+                borderRadius: 6,
+                animationDelay: `${delay}ms`,
+              }}
+            />
+          ))}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {[60, 72, 56, 80, 64].map((w, i) => (
+          {[56, 68, 52, 76, 60].map((w, i) => (
             <div
               key={i}
               className="sk-block"
@@ -446,8 +429,6 @@ export default function ExperienceSection() {
   const experiences = liveData.length > 0 ? liveData : DEMO;
   const isDemo = liveData.length === 0 && !isLoading;
 
-  // Total years of experience from first entry
-  const latestPeriod = experiences[0]?.period ?? "";
   const startYear =
     experiences[experiences.length - 1]?.period?.split(/[–—-]/)[0]?.trim() ??
     "";
@@ -457,7 +438,6 @@ export default function ExperienceSection() {
       <style>{EXP_CSS}</style>
 
       <section id="experience" className="exp-section">
-        {/* Subtle background gradient */}
         <div className="exp-bg" />
 
         <div className="exp-inner" ref={sectionRef}>
@@ -499,14 +479,7 @@ export default function ExperienceSection() {
           </div>
 
           {isDemo && (
-            <div
-              style={{
-                textAlign: "center",
-                fontSize: 12,
-                color: "var(--text-faint)",
-                marginTop: -20,
-              }}
-            >
+            <div className="exp-demo-notice">
               Showing demo data — connect your backend to load live experience
             </div>
           )}
@@ -532,94 +505,132 @@ export default function ExperienceSection() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CSS
+// CSS — fully mobile-first
 // ─────────────────────────────────────────────────────────────────────────────
 const EXP_CSS = `
-/* Section */
+/* ── Section ── */
 .exp-section {
-  padding: 100px 24px;
+  padding: 80px 16px;
   background: var(--bg-page);
   position: relative;
   overflow: hidden;
 }
+@media (min-width: 640px) {
+  .exp-section { padding: 100px 24px; }
+}
+
 .exp-bg {
   position: absolute;
   bottom: -100px; right: -100px;
-  width: 600px; height: 600px; border-radius: 50%;
+  width: 500px; height: 500px; border-radius: 50%;
   background: radial-gradient(circle, rgba(6,182,212,0.05) 0%, transparent 65%);
   pointer-events: none;
 }
+
 .exp-inner {
   max-width: 860px;
   margin: 0 auto;
-  display: flex; flex-direction: column; gap: 56px;
+  display: flex; flex-direction: column; gap: 40px;
+}
+@media (min-width: 640px) {
+  .exp-inner { gap: 56px; }
 }
 
-/* Header */
+/* ── Header ── */
 .exp-header {
   display: flex; flex-direction: column;
-  align-items: center; gap: 16px; text-align: center;
+  align-items: center; gap: 12px; text-align: center;
 }
-.exp-subtitle {
-  font-size: 15px; color: var(--text-muted); max-width: 480px; line-height: 1.65;
+@media (min-width: 640px) {
+  .exp-header { gap: 16px; }
 }
-@media (max-width: 640px) { .exp-subtitle { font-size: 14px; } }
 
-/* Summary chips */
+.exp-subtitle {
+  font-size: 14px;
+  color: var(--text-muted);
+  max-width: 420px;
+  line-height: 1.65;
+}
+@media (min-width: 640px) {
+  .exp-subtitle { font-size: 15px; max-width: 480px; }
+}
+
+/* ── Summary chips ── */
 .exp-summary-chips {
-  display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px;
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px;
 }
 .exp-summary-chip {
-  font-size: 12px; font-weight: 500; color: var(--text-secondary);
+  font-size: 11px; font-weight: 500; color: var(--text-secondary);
   background: var(--bg-card); border: 1px solid var(--border-default);
-  border-radius: var(--radius-md); padding: 5px 14px;
+  border-radius: var(--radius-md); padding: 4px 12px;
+}
+@media (min-width: 640px) {
+  .exp-summary-chip { font-size: 12px; padding: 5px 14px; }
 }
 
-/* Timeline container */
+/* ── Demo notice ── */
+.exp-demo-notice {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-top: -24px;
+}
+
+/* ── Timeline container ── */
 .exp-timeline {
   display: flex; flex-direction: column; gap: 0;
 }
 
-/* Each row = spine + card */
+/* ── Row = spine + card ── */
 .exp-row {
-  display: flex; gap: 24px; align-items: flex-start;
+  display: flex; gap: 16px; align-items: flex-start;
+}
+@media (min-width: 640px) {
+  .exp-row { gap: 24px; }
 }
 
-/* Spine */
+/* ── Spine — hidden below 520px ── */
 .exp-spine {
   display: flex; flex-direction: column; align-items: center;
   flex-shrink: 0; padding-top: 20px;
 }
+@media (max-width: 519px) {
+  .exp-spine { display: none; }
+}
+
 .exp-dot {
-  width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+  width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0;
   background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
   transition: box-shadow 300ms;
   position: relative; z-index: 1;
 }
 .exp-line {
-  width: 2px; flex: 1; min-height: 32px;
+  width: 2px; flex: 1; min-height: 28px;
   background: linear-gradient(180deg, var(--accent-primary) 0%, var(--border-default) 100%);
-  margin: 8px 0;
+  margin: 7px 0;
   border-radius: 99px;
 }
 
-/* Card */
+/* ── Card ── */
 .exp-card {
   flex: 1; min-width: 0;
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
-  padding: 24px 24px 20px;
-  margin-bottom: 24px;
-  display: flex; flex-direction: column; gap: 14px;
+  padding: 16px 14px 14px;
+  margin-bottom: 16px;
+  display: flex; flex-direction: column; gap: 12px;
   transition: border-color 220ms, box-shadow 220ms;
   position: relative; overflow: hidden;
 }
-@media (max-width: 640px) {
-  .exp-card { padding: 18px 16px 16px; }
+@media (min-width: 480px) {
+  .exp-card { padding: 20px 20px 16px; gap: 13px; }
+}
+@media (min-width: 640px) {
+  .exp-card { padding: 24px 24px 20px; gap: 14px; margin-bottom: 24px; }
 }
 
-/* Card inner glow */
+/* Inner glow */
 .exp-card-glow {
   position: absolute;
   top: 0; left: 0; right: 0;
@@ -629,125 +640,174 @@ const EXP_CSS = `
   pointer-events: none;
 }
 
-/* Top row: meta + period */
+/* ── Top row ── */
 .exp-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
+  gap: 10px;
   flex-wrap: wrap;
 }
-.exp-meta { display: flex; align-items: center; gap: 14px; min-width: 0; }
+@media (min-width: 480px) {
+  .exp-top { gap: 16px; flex-wrap: nowrap; }
+}
+
+.exp-meta {
+  display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1;
+}
+@media (min-width: 480px) {
+  .exp-meta { gap: 14px; align-items: center; }
+}
+
+.exp-title-group {
+  min-width: 0; flex: 1;
+}
+
 .exp-company-avatar {
-  width: 48px; height: 48px; border-radius: var(--radius-lg);
+  width: 40px; height: 40px; border-radius: var(--radius-lg);
   display: flex; align-items: center; justify-content: center;
-  font-size: 20px; font-weight: 800; color: #fff; flex-shrink: 0;
+  font-size: 16px; font-weight: 800; color: #fff; flex-shrink: 0;
   letter-spacing: -0.02em;
 }
-@media (max-width: 480px) {
-  .exp-company-avatar { width: 40px; height: 40px; font-size: 16px; }
+@media (min-width: 480px) {
+  .exp-company-avatar { width: 44px; height: 44px; font-size: 18px; }
+}
+@media (min-width: 640px) {
+  .exp-company-avatar { width: 48px; height: 48px; font-size: 20px; }
 }
 
 .exp-title {
-  font-size: 17px; font-weight: 700; color: var(--text-primary);
+  font-size: 14px; font-weight: 700; color: var(--text-primary);
   letter-spacing: -0.02em; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-@media (max-width: 640px) { .exp-title { font-size: 15px; } }
+@media (min-width: 480px) { .exp-title { font-size: 15px; white-space: normal; } }
+@media (min-width: 640px) { .exp-title { font-size: 17px; } }
 
 .exp-company-row {
-  display: flex; align-items: center; gap: 6px; margin-top: 3px;
+  display: flex; align-items: center; gap: 5px; margin-top: 3px; flex-wrap: wrap;
+}
+.exp-company { font-size: 12px; color: var(--accent-primary-h); font-weight: 600; }
+@media (min-width: 480px) { .exp-company { font-size: 13px; } }
+.exp-sep { color: var(--text-faint); font-size: 12px; }
+.exp-location {
+  display: flex; align-items: center; gap: 3px;
+  font-size: 11px; color: var(--text-muted);
+}
+@media (min-width: 480px) { .exp-location { font-size: 12px; gap: 4px; } }
+@media (min-width: 640px) { .exp-location { font-size: 13px; } }
+
+/* ── Right meta (period + badge) ── */
+.exp-right-meta {
+  display: flex;
+  flex-direction: row;          /* horizontal on mobile */
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
   flex-wrap: wrap;
 }
-.exp-company { font-size: 14px; color: var(--accent-primary-h); font-weight: 600; }
-.exp-sep { color: var(--text-faint); font-size: 13px; }
-.exp-location {
-  display: flex; align-items: center; gap: 4px;
-  font-size: 13px; color: var(--text-muted);
+@media (min-width: 480px) {
+  .exp-right-meta {
+    flex-direction: column;     /* stack vertically when there's space */
+    align-items: flex-end;
+    gap: 6px;
+  }
 }
 
-/* Right: period + type badge */
-.exp-right-meta {
-  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0;
-}
 .exp-period {
-  font-size: 12px; font-weight: 500; color: var(--text-muted);
+  font-size: 10px; font-weight: 500; color: var(--text-muted);
   background: var(--bg-surface); border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm); padding: 3px 10px;
+  border-radius: var(--radius-sm); padding: 3px 8px;
   white-space: nowrap;
 }
+@media (min-width: 480px) { .exp-period { font-size: 11px; padding: 3px 10px; } }
+@media (min-width: 640px) { .exp-period { font-size: 12px; } }
+
 .exp-type-badge {
-  font-size: 11px; font-weight: 600; border-radius: 99px; padding: 3px 10px;
+  font-size: 10px; font-weight: 600; border-radius: 99px; padding: 2px 8px;
   white-space: nowrap; letter-spacing: 0.02em;
 }
+@media (min-width: 480px) { .exp-type-badge { font-size: 11px; padding: 3px 10px; } }
 
-/* Description */
+/* ── Description ── */
 .exp-desc {
-  font-size: 14px; color: var(--text-secondary); line-height: 1.72;
+  font-size: 13px; color: var(--text-secondary); line-height: 1.7;
 }
-@media (max-width: 640px) { .exp-desc { font-size: 13px; } }
+@media (min-width: 640px) { .exp-desc { font-size: 14px; } }
 
-/* Tech pills */
-.exp-tech-row { display: flex; flex-wrap: wrap; gap: 7px; }
+/* ── Tech pills ── */
+.exp-tech-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .exp-tech-pill {
-  font-size: 11px; font-weight: 500; padding: 4px 11px;
+  font-size: 10px; font-weight: 500; padding: 3px 9px;
   border-radius: var(--radius-md);
   background: var(--bg-surface); border: 1px solid var(--border-default);
   color: var(--text-secondary); letter-spacing: 0.01em;
   transition: border-color 180ms, background 180ms, color 180ms;
   cursor: default;
 }
+@media (min-width: 480px) { .exp-tech-pill { font-size: 11px; padding: 4px 11px; } }
 .exp-tech-pill:hover {
   border-color: var(--accent-primary);
   background: var(--accent-primary-10);
   color: var(--accent-primary-h);
 }
 
-/* Achievements (animated expand) */
+/* ── Achievements (animated expand) ── */
 .exp-achievements {
   overflow: hidden;
   transition: max-height 0.45s cubic-bezier(0.4,0,0.2,1), opacity 0.35s ease;
 }
 .exp-achievements-inner {
-  padding-top: 2px;
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; flex-direction: column; gap: 9px;
   border-top: 1px solid var(--border-subtle);
-  padding-top: 14px;
+  padding-top: 12px;
+}
+@media (min-width: 640px) {
+  .exp-achievements-inner { gap: 10px; padding-top: 14px; }
 }
 .exp-achievements-label {
-  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
   letter-spacing: 0.08em; color: var(--text-faint); margin-bottom: 2px;
 }
+@media (min-width: 480px) { .exp-achievements-label { font-size: 11px; } }
 .exp-achievement-item {
-  display: flex; align-items: flex-start; gap: 10px;
-  font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+  display: flex; align-items: flex-start; gap: 9px;
+  font-size: 12px; color: var(--text-secondary); line-height: 1.6;
 }
+@media (min-width: 640px) { .exp-achievement-item { font-size: 13px; gap: 10px; } }
 .exp-achievement-dot {
   width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
   background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
   margin-top: 7px;
 }
 
-/* Footer */
+/* ── Footer ── */
 .exp-footer {
   display: flex; align-items: center; justify-content: space-between;
-  padding-top: 4px; flex-wrap: wrap; gap: 8px;
+  padding-top: 2px; flex-wrap: wrap; gap: 8px;
 }
 .exp-link-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12px; font-weight: 500; color: var(--text-muted);
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500; color: var(--text-muted);
   text-decoration: none; transition: color 180ms;
+  min-height: 32px; /* larger tap target */
 }
 .exp-link-btn:hover { color: var(--accent-primary-h); }
 .exp-expand-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12px; font-weight: 500; color: var(--text-muted);
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500; color: var(--text-muted);
   background: none; border: none; cursor: pointer;
-  font-family: var(--font-sans); padding: 0;
+  font-family: var(--font-sans); padding: 4px 0;
+  min-height: 32px; /* larger tap target */
   transition: color 180ms;
+}
+@media (min-width: 480px) {
+  .exp-link-btn { font-size: 12px; }
+  .exp-expand-btn { font-size: 12px; }
 }
 .exp-expand-btn:hover { color: var(--accent-primary-h); }
 
-/* Skeleton */
+/* ── Skeleton ── */
 .sk-block {
   background: linear-gradient(
     90deg, var(--bg-elevated) 25%, var(--bg-surface) 50%, var(--bg-elevated) 75%
@@ -759,20 +819,14 @@ const EXP_CSS = `
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
-
-/* Mobile: hide spine on very small screens */
-@media (max-width: 480px) {
-  .exp-row { gap: 14px; }
-  .exp-spine { display: none; }
-}
 `;
 
 /* ── Tiny icons ── */
 function PinIcon() {
   return (
     <svg
-      width="11"
-      height="11"
+      width="10"
+      height="10"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -788,8 +842,8 @@ function PinIcon() {
 function ExternalIcon() {
   return (
     <svg
-      width="12"
-      height="12"
+      width="11"
+      height="11"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -806,8 +860,8 @@ function ExternalIcon() {
 function ChevronIcon({ open }: { open: boolean }) {
   return (
     <svg
-      width="13"
-      height="13"
+      width="12"
+      height="12"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

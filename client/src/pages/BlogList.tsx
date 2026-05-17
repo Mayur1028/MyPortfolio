@@ -2,7 +2,7 @@
 // Public blog listing page — /blog
 
 import { useState, useRef, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useBlogs } from "../hooks/useBlog";
 import type { BlogPost } from "../types";
 
@@ -281,8 +281,9 @@ export default function BlogList() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
   const { ref: gridRef, inView: gridInView } = useInView(0.02);
+  const navigate = useNavigate();
 
-  const { data: allPosts = [], isLoading } = useBlogs();
+  const { data: allPosts = [], isLoading, isError } = useBlogs();
 
   const filtered = allPosts.filter((p) => {
     const matchesCat =
@@ -449,7 +450,7 @@ export default function BlogList() {
     },
   ];
 
-  const useDemo = !isLoading && allPosts.length === 0;
+  const useDemo = !isLoading && (isError || allPosts.length === 0);
   const displayFiltered = useDemo ? DEMO : filtered;
   const displayHero = useDemo ? DEMO[0] : heroPost;
   const displayGrid = useDemo ? DEMO.slice(1) : gridPosts;
@@ -463,9 +464,19 @@ export default function BlogList() {
         {/* ── Header ── */}
         <div className="bl-header">
           <div className="bl-header-inner">
-            <Link to="/#blog" className="bl-back">
+            <button
+              className="sl-back"
+              onClick={() => {
+                navigate("/");
+                setTimeout(() => {
+                  document
+                    .getElementById("blog")
+                    ?.scrollIntoView({ behavior: "smooth" });
+                }, 100);
+              }}
+            >
               <ArrowLeftIcon /> Back
-            </Link>
+            </button>
             <div className="bl-header-content">
               <span className="section-label">Blog</span>
               <h1 className="section-heading">
@@ -640,12 +651,14 @@ const CSS = `
 }
 .bl-header-inner { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 .bl-header-content { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-.bl-back {
+.bl-back, .sl-back {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 13px; color: var(--text-muted); font-weight: 500;
   transition: color 150ms; text-decoration: none;
+  background: none; border: none; cursor: pointer; padding: 0;
+  font-family: var(--font-sans);
 }
-.bl-back:hover { color: var(--accent-primary-h); }
+.bl-back:hover, .sl-back:hover { color: var(--accent-primary-h); }
 
 .bl-stats-row {
   display: flex; gap: 32px; justify-content: center; flex-wrap: wrap;

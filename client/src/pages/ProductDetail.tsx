@@ -1,14 +1,11 @@
-// src/pages/ProductDetail.tsx
-// Complete rewrite — clean code, all fields safe, beautiful design.
-
 import { useParams, Link } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useProduct } from "../hooks/useProducts";
 import type { Product } from "../types/index";
+import BuyModal from "../components/BuyModal";
 
 // ─────────────────────────────────────────────────────────────────
-// DEMO fallback — used only when the API cannot find the slug.
-// Every field matches the Product interface exactly.
+// DEMO fallback
 // ─────────────────────────────────────────────────────────────────
 const DEMO: Product[] = [
   {
@@ -27,6 +24,8 @@ const DEMO: Product[] = [
       "JWT authentication",
       "Prisma ORM setup",
       "Modular architecture",
+      "Real-time updates",
+      "Role-based access",
     ],
     techStack: [
       "Node.js",
@@ -34,11 +33,17 @@ const DEMO: Product[] = [
       "Tailwind",
       "ExpressJs",
       "JWT",
-      "GraphQL",
-      "Nginx",
+      "Prisma",
       "PM2",
     ],
-    previewImages: [],
+    previewImages: [
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1280&q=80",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1280&q=80",
+      "https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=1280&q=80",
+      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=1280&q=80",
+    ],
+    videoUrl: null,
+    githubRepo: null,
     demoUrl: "https://wms.datadirectorys.com/",
     docsUrl: "https://github.com/Mayur1028/finxl_wms/blob/main/README.md",
     version: "1.0.0",
@@ -87,12 +92,270 @@ function formatDate(iso: string | null): string | null {
     day: "numeric",
   });
 }
-
 function safeNum(v: unknown): number {
   return Number(v) || 0;
 }
 function safeArr(v: unknown): string[] {
   return Array.isArray(v) ? v : [];
+}
+
+// ─────────────────────────────────────────────────────────────────
+// MediaGallery — identical pattern to ProjectDetail
+// ─────────────────────────────────────────────────────────────────
+function MediaGallery({
+  images,
+  videoUrl,
+  accentColor,
+}: {
+  images: string[];
+  videoUrl: string | null;
+  accentColor: string;
+}) {
+  const [lightbox, setLightbox] = useState<number | null>(null);
+
+  const isYoutube =
+    videoUrl &&
+    (videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be"));
+
+  const embedUrl = (() => {
+    if (!isYoutube || !videoUrl) return null;
+    const match = videoUrl.match(/(?:v=|youtu\.be\/)([^&?/]+)/);
+    return match ? `https://www.youtube.com/embed/${match[1]}` : null;
+  })();
+
+  if (images.length === 0 && !videoUrl) return null;
+
+  return (
+    <>
+      {/* Lightbox */}
+      {lightbox !== null && (
+        <div
+          onClick={() => setLightbox(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0,0,0,0.92)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 24,
+          }}
+        >
+          <button
+            onClick={() => setLightbox(null)}
+            style={{
+              position: "absolute",
+              top: 20,
+              right: 20,
+              background: "rgba(255,255,255,0.1)",
+              border: "1px solid rgba(255,255,255,0.2)",
+              borderRadius: "50%",
+              width: 40,
+              height: 40,
+              color: "#fff",
+              fontSize: 20,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            ×
+          </button>
+
+          {images.length > 1 && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightbox((lightbox - 1 + images.length) % images.length);
+              }}
+              style={{
+                position: "absolute",
+                left: 20,
+                background: "rgba(255,255,255,0.1)",
+                border: "1px solid rgba(255,255,255,0.2)",
+                borderRadius: "50%",
+                width: 44,
+                height: 44,
+                color: "#fff",
+                fontSize: 24,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              ‹
+            </button>
+          )}
+
+          <img
+            src={images[lightbox]}
+            alt={`Preview ${lightbox + 1}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: "90vw",
+              maxHeight: "85vh",
+              objectFit: "contain",
+              borderRadius: 8,
+            }}
+          />
+
+          {images.length > 1 && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightbox((lightbox + 1) % images.length);
+              }}
+              style={{
+                position: "absolute",
+                right: 20,
+                background: "rgba(255,255,255,0.1)",
+                border: "1px solid rgba(255,255,255,0.2)",
+                borderRadius: "50%",
+                width: 44,
+                height: 44,
+                color: "#fff",
+                fontSize: 24,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              ›
+            </button>
+          )}
+
+          <div
+            style={{
+              position: "absolute",
+              bottom: 20,
+              left: "50%",
+              transform: "translateX(-50%)",
+              color: "rgba(255,255,255,0.5)",
+              fontSize: 13,
+            }}
+          >
+            {lightbox + 1} / {images.length}
+          </div>
+        </div>
+      )}
+
+      <section className="pd-section">
+        <h2 className="pd-section-title">Product Media</h2>
+
+        {/* Image grid */}
+        {images.length > 0 && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                images.length === 1
+                  ? "1fr"
+                  : images.length === 2
+                    ? "1fr 1fr"
+                    : "1fr 1fr 1fr",
+              gap: 10,
+            }}
+          >
+            {images.map((url, i) => (
+              <div
+                key={i}
+                onClick={() => setLightbox(i)}
+                style={{
+                  position: "relative",
+                  aspectRatio: "16/9",
+                  borderRadius: "var(--radius-lg)",
+                  overflow: "hidden",
+                  cursor: "zoom-in",
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border-default)",
+                  transition: "transform 180ms, border-color 180ms",
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.transform =
+                    "scale(1.02)";
+                  (e.currentTarget as HTMLElement).style.borderColor =
+                    accentColor;
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.transform = "scale(1)";
+                  (e.currentTarget as HTMLElement).style.borderColor =
+                    "var(--border-default)";
+                }}
+              >
+                <img
+                  src={url}
+                  alt={`Preview ${i + 1}`}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+                {i === 0 && images.length > 1 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: 8,
+                      left: 8,
+                      fontSize: 9,
+                      fontWeight: 700,
+                      background: `${accentColor}cc`,
+                      color: "#fff",
+                      borderRadius: 4,
+                      padding: "2px 6px",
+                      letterSpacing: "0.05em",
+                    }}
+                  >
+                    COVER
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Video */}
+        {videoUrl && (
+          <div
+            style={{
+              borderRadius: "var(--radius-xl)",
+              overflow: "hidden",
+              border: "1px solid var(--border-default)",
+              background: "var(--bg-elevated)",
+              marginTop: images.length > 0 ? 16 : 0,
+            }}
+          >
+            {isYoutube && embedUrl ? (
+              <iframe
+                src={embedUrl}
+                title="Product demo video"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                style={{
+                  width: "100%",
+                  aspectRatio: "16/9",
+                  display: "block",
+                  border: "none",
+                }}
+              />
+            ) : (
+              <video
+                src={videoUrl}
+                controls
+                style={{
+                  width: "100%",
+                  maxHeight: 480,
+                  display: "block",
+                  background: "#000",
+                }}
+                preload="metadata"
+              />
+            )}
+          </div>
+        )}
+      </section>
+    </>
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -163,7 +426,6 @@ function CatIcon({ category, size = 48 }: { category: string; size?: number }) {
         <polyline points="8 6 2 12 8 18" />
       </svg>
     );
-  // SaaS default
   return (
     <svg
       width={size}
@@ -180,9 +442,6 @@ function CatIcon({ category, size = 48 }: { category: string; size?: number }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────
-// Loading screen
-// ─────────────────────────────────────────────────────────────────
 function LoadingScreen() {
   return (
     <div
@@ -215,9 +474,6 @@ function LoadingScreen() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────
-// Not found screen
-// ─────────────────────────────────────────────────────────────────
 function NotFound({ slug }: { slug: string }) {
   return (
     <div
@@ -256,22 +512,13 @@ export default function ProductDetail() {
 
   const [mounted, setMounted] = useState(false);
   const { data: liveProduct, isLoading, isError } = useProduct(slug);
-
-  const featRef = useRef<HTMLDivElement>(null);
-  const techRef = useRef<HTMLDivElement>(null);
-  const statsRef = useRef<HTMLDivElement>(null);
-  const relRef = useRef<HTMLDivElement>(null);
-  const featInView = true;
-  const techInView = true;
-  const statsInView = true;
-  const relInView = true;
+  const [buyOpen, setBuyOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [slug]);
 
-  // Resolve: live data → DEMO fallback → null
   const product: Product | null =
     liveProduct ??
     (isError || (!isLoading && !liveProduct)
@@ -283,7 +530,6 @@ export default function ProductDetail() {
   if (loading) return <LoadingScreen />;
   if (!product) return <NotFound slug={slug} />;
 
-  // Safe field reads
   const cc = CAT_COLOR[product.category] ?? "#818cf8";
   const gradient = CAT_GRADIENT[product.category] ?? CAT_GRADIENT["SaaS"];
   const badgeStyle = product.badge ? BADGE_STYLE[product.badge] : null;
@@ -300,13 +546,12 @@ export default function ProductDetail() {
   const techStack = safeArr(product.techStack);
   const requirements = safeArr(product.requirements);
   const platforms = safeArr(product.supportedPlatforms);
-  const longDesc = product.longDescription ?? "";
-  const paragraphs = longDesc
+  const previewImages = safeArr(product.previewImages);
+  const paragraphs = (product.longDescription ?? "")
     .split("\n\n")
     .map((s) => s.trim())
     .filter(Boolean);
 
-  // Related from DEMO (same category, different slug)
   const related = DEMO.filter(
     (p) => p.slug !== slug && p.category === product.category,
   ).slice(0, 2);
@@ -315,10 +560,24 @@ export default function ProductDetail() {
     <>
       <style>{CSS}</style>
 
-      {/* ══════════════════════════════════════════
-          HERO BANNER
-      ══════════════════════════════════════════ */}
+      {/* ── HERO ── */}
       <div className="pd-hero" style={{ background: gradient }}>
+        {/* Cover image — first previewImage dimmed behind gradient */}
+        {/*         {previewImages[0] && (
+          <img
+            src={previewImages[0]}
+            alt={product.title}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              opacity: 0.15,
+              pointerEvents: "none",
+            }}
+          />
+        )} */}
         <div className="pd-hero-grid" />
         <div
           className="pd-hero-glow"
@@ -346,11 +605,10 @@ export default function ProductDetail() {
             </span>
           </nav>
 
-          {/* Two-column hero layout */}
+          {/* Two-column hero */}
           <div className="pd-hero-cols">
-            {/* ── Left: info ── */}
+            {/* Left: info */}
             <div className="pd-hero-left">
-              {/* Badge row */}
               <div className="pd-badge-row">
                 <span
                   className="pd-cat-pill"
@@ -392,10 +650,8 @@ export default function ProductDetail() {
 
               <h1 className="pd-title">{product.title}</h1>
               <p className="pd-tagline">{product.shortDescription}</p>
-
               <Stars rating={rating} reviews={reviews} />
 
-              {/* Meta row */}
               <div className="pd-meta-row">
                 <div className="pd-meta-item">
                   <DownloadIcon color="rgba(255,255,255,0.4)" />
@@ -419,9 +675,8 @@ export default function ProductDetail() {
               </div>
             </div>
 
-            {/* ── Right: purchase card ── */}
+            {/* Right: purchase card */}
             <div className="pd-purchase-card">
-              {/* Icon */}
               <div
                 className="pd-purchase-icon"
                 style={{ background: `${cc}15`, borderColor: `${cc}30` }}
@@ -429,27 +684,24 @@ export default function ProductDetail() {
                 <CatIcon category={product.category} size={52} />
               </div>
 
-              {/* Price */}
               <div className="pd-price-row">
-                <span className="pd-price">${price}</span>
+                <span className="pd-price">₹{price}</span>
                 {hasDiscount && (
                   <>
-                    <span className="pd-original-price">${originalPrice}</span>
+                    <span className="pd-original-price">₹{originalPrice}</span>
                     <span className="pd-discount-badge">-{discountPct}%</span>
                   </>
                 )}
               </div>
 
-              {/* CTA */}
               <button
                 className="pd-buy-btn"
                 style={{ background: cc, boxShadow: `0 8px 28px ${cc}55` }}
-                onClick={() => alert("Purchase flow coming soon!")}
+                onClick={() => setBuyOpen(true)}
               >
-                <CartIcon /> Buy Now — ${price}
+                <CartIcon /> Buy Now — ₹{price}
               </button>
 
-              {/* Demo / Docs links */}
               {(product.demoUrl || product.docsUrl) && (
                 <div style={{ display: "flex", gap: 8 }}>
                   {product.demoUrl && (
@@ -475,7 +727,6 @@ export default function ProductDetail() {
                 </div>
               )}
 
-              {/* Trust signals */}
               <div className="pd-trust">
                 {[
                   { icon: <ShieldIcon />, text: "30-day money-back guarantee" },
@@ -496,13 +747,11 @@ export default function ProductDetail() {
         </div>
       </div>
 
-      {/* ══════════════════════════════════════════
-          CONTENT AREA
-      ══════════════════════════════════════════ */}
+      {/* ── CONTENT ── */}
       <div className="pd-content">
         <div className="pd-content-inner">
-          {/* ── Stats bar ── */}
-          <div className="pd-stats-bar" ref={statsRef}>
+          {/* Stats bar */}
+          <div className="pd-stats-bar">
             {[
               {
                 label: "Rating",
@@ -524,16 +773,8 @@ export default function ProductDetail() {
                 value: product.licenseType ?? "Commercial",
                 icon: <ShieldIcon color={cc} />,
               },
-            ].map(({ label, value, icon }, i) => (
-              <div
-                key={label}
-                className="pd-stat-item"
-                style={{
-                  opacity: statsInView ? 1 : 0,
-                  transform: statsInView ? "translateY(0)" : "translateY(14px)",
-                  transition: `opacity 0.5s ease ${i * 70}ms, transform 0.5s ease ${i * 70}ms`,
-                }}
-              >
+            ].map(({ label, value, icon }) => (
+              <div key={label} className="pd-stat-item">
                 <div className="pd-stat-label">
                   {icon}
                   <span>{label}</span>
@@ -543,9 +784,18 @@ export default function ProductDetail() {
             ))}
           </div>
 
-          {/* ── What's included ── */}
+          {/* ── Media Gallery — same as ProjectDetail ── */}
+          {(previewImages.length > 0 || product.videoUrl) && (
+            <MediaGallery
+              images={previewImages}
+              videoUrl={product.videoUrl ?? null}
+              accentColor={cc}
+            />
+          )}
+
+          {/* What's included */}
           {features.length > 0 && (
-            <section className="pd-section" ref={featRef}>
+            <section className="pd-section">
               <div className="pd-section-head">
                 <h2 className="pd-section-title">What's included</h2>
                 <p className="pd-section-sub">
@@ -554,17 +804,7 @@ export default function ProductDetail() {
               </div>
               <div className="pd-features-grid">
                 {features.map((f, i) => (
-                  <div
-                    key={i}
-                    className="pd-feature-item"
-                    style={{
-                      opacity: featInView ? 1 : 0,
-                      transform: featInView
-                        ? "translateY(0)"
-                        : "translateY(16px)",
-                      transition: `opacity 0.5s ease ${i * 55}ms, transform 0.5s ease ${i * 55}ms`,
-                    }}
-                  >
+                  <div key={i} className="pd-feature-item">
                     <div
                       className="pd-feature-check"
                       style={{ background: `${cc}15`, borderColor: `${cc}35` }}
@@ -597,7 +837,7 @@ export default function ProductDetail() {
             </section>
           )}
 
-          {/* ── About this product ── */}
+          {/* About */}
           {paragraphs.length > 0 && (
             <section className="pd-section">
               <div className="pd-section-head">
@@ -611,9 +851,9 @@ export default function ProductDetail() {
             </section>
           )}
 
-          {/* ── Tech Stack ── */}
+          {/* Tech Stack */}
           {techStack.length > 0 && (
-            <section className="pd-section" ref={techRef}>
+            <section className="pd-section">
               <div className="pd-section-head">
                 <h2 className="pd-section-title">Tech Stack</h2>
                 <p className="pd-section-sub">
@@ -622,17 +862,7 @@ export default function ProductDetail() {
               </div>
               <div className="pd-tech-grid">
                 {techStack.map((t, i) => (
-                  <div
-                    key={i}
-                    className="pd-tech-item"
-                    style={{
-                      opacity: techInView ? 1 : 0,
-                      transform: techInView
-                        ? "translateY(0)"
-                        : "translateY(14px)",
-                      transition: `opacity 0.45s ease ${i * 55}ms, transform 0.45s ease ${i * 55}ms`,
-                    }}
-                  >
+                  <div key={i} className="pd-tech-item">
                     <span className="pd-tech-dot" style={{ background: cc }} />
                     <span>{t}</span>
                   </div>
@@ -641,7 +871,7 @@ export default function ProductDetail() {
             </section>
           )}
 
-          {/* ── Requirements & Platforms ── */}
+          {/* Requirements & Platforms */}
           {(requirements.length > 0 || platforms.length > 0) && (
             <section className="pd-section">
               <div className="pd-section-head">
@@ -696,7 +926,7 @@ export default function ProductDetail() {
             </section>
           )}
 
-          {/* ── Links ── */}
+          {/* Links */}
           {(product.demoUrl || product.docsUrl) && (
             <section className="pd-section">
               <div className="pd-section-head">
@@ -751,9 +981,9 @@ export default function ProductDetail() {
             </section>
           )}
 
-          {/* ── Related products ── */}
+          {/* Related products */}
           {related.length > 0 && (
-            <section className="pd-section" ref={relRef}>
+            <section className="pd-section">
               <div
                 style={{
                   display: "flex",
@@ -777,31 +1007,44 @@ export default function ProductDetail() {
                 </Link>
               </div>
               <div className="pd-related-grid">
-                {related.map((p, i) => {
+                {related.map((p) => {
                   const rc = CAT_COLOR[p.category] ?? "#818cf8";
                   const rp = safeNum(p.price);
                   const rop = safeNum(p.originalPrice);
+                  const rImages = safeArr(p.previewImages);
                   return (
                     <Link
                       key={p.slug}
                       to={`/store/${p.slug}`}
                       className="pd-related-card"
-                      style={{
-                        opacity: relInView ? 1 : 0,
-                        transform: relInView
-                          ? "translateY(0)"
-                          : "translateY(20px)",
-                        transition: `opacity 0.5s ease ${i * 100}ms, transform 0.5s ease ${i * 100}ms`,
-                      }}
                     >
                       <div
                         className="pd-related-thumb"
                         style={{
                           background:
                             CAT_GRADIENT[p.category] ?? CAT_GRADIENT["SaaS"],
+                          position: "relative",
+                          overflow: "hidden",
                         }}
                       >
-                        <CatIcon category={p.category} size={36} />
+                        {/* Show cover image if available */}
+                        {rImages[0] && (
+                          <img
+                            src={rImages[0]}
+                            alt={p.title}
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                              opacity: 0.35,
+                            }}
+                          />
+                        )}
+                        <div style={{ position: "relative", zIndex: 1 }}>
+                          <CatIcon category={p.category} size={36} />
+                        </div>
                       </div>
                       <div className="pd-related-body">
                         <span className="pd-related-cat" style={{ color: rc }}>
@@ -864,19 +1107,19 @@ export default function ProductDetail() {
           )}
         </div>
       </div>
+      {buyOpen && (
+        <BuyModal product={product} onClose={() => setBuyOpen(false)} />
+      )}
     </>
   );
 }
 
 // ─────────────────────────────────────────────────────────────────
-// CSS
+// CSS (unchanged from original)
 // ─────────────────────────────────────────────────────────────────
 const CSS = `
-/* ── Hero ── */
 .pd-hero {
-  padding: calc(var(--nav-height, 72px)) 24px 72px;
-  position: relative; overflow: hidden;
-  min-height: 480px; display: flex; align-items: flex-end;
+  padding: calc(var(--nav-height)) 24px 72px; position: relative; overflow: hidden; min-height: 420px; display: flex; align-items: flex-end;
 }
 .pd-hero-grid {
   position: absolute; inset: 0; pointer-events: none;
@@ -888,11 +1131,9 @@ const CSS = `
 .pd-hero-glow { position: absolute; inset: 0; pointer-events: none; }
 .pd-hero-inner {
   position: relative; z-index: 1;
-  max-width: 1100px; margin: 0 auto; width: 100%;
+  max-width: 900px; margin: 0 auto; width: 100%;
   display: flex; flex-direction: column; gap: 28px;
 }
-
-/* Breadcrumb */
 .pd-breadcrumb { display: flex; align-items: center; gap: 10px; }
 .pd-back-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -901,67 +1142,41 @@ const CSS = `
 }
 .pd-back-btn:hover { color: #fff; }
 .pd-sep { color: rgba(255,255,255,0.25); font-size: 13px; }
-
-/* Two-col hero */
 .pd-hero-cols {
   display: grid; grid-template-columns: 1fr 360px;
   gap: 48px; align-items: start;
 }
 @media (max-width: 900px) { .pd-hero-cols { grid-template-columns: 1fr; } }
 .pd-hero-left { display: flex; flex-direction: column; gap: 20px; }
-
-/* Badges */
 .pd-badge-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pd-cat-pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; border-radius: 99px; padding: 3px 12px; }
-.pd-badge    { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 4px 12px; letter-spacing: 0.03em; }
+.pd-badge { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 4px 12px; letter-spacing: 0.03em; }
 .pd-version-pill {
   font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 99px;
   background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.55);
   border: 1px solid rgba(255,255,255,0.15);
 }
-
-.pd-title {
-  font-size: clamp(1.9rem, 4vw, 3rem);
-  font-weight: 800; color: #fff;
-  letter-spacing: -0.04em; line-height: 1.1;
-}
-.pd-tagline {
-  font-size: 15px; color: rgba(255,255,255,0.7);
-  max-width: 540px; line-height: 1.75;
-}
-@media (max-width: 640px) { .pd-tagline { font-size: 14px; } }
-
-/* Meta row */
+.pd-title { font-size: clamp(1.9rem, 4vw, 3rem); font-weight: 800; color: #fff; letter-spacing: -0.04em; line-height: 1.1; }
+.pd-tagline { font-size: 15px; color: rgba(255,255,255,0.7); max-width: 540px; line-height: 1.75; }
 .pd-meta-row { display: flex; gap: 20px; flex-wrap: wrap; }
-.pd-meta-item {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 13px; color: rgba(255,255,255,0.6);
-}
-
-/* Purchase card */
+.pd-meta-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255,255,255,0.6); }
 .pd-purchase-card {
   background: var(--bg-card); border: 1px solid var(--border-default);
   border-radius: var(--radius-xl, 16px); padding: 24px 22px;
   display: flex; flex-direction: column; gap: 14px;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.4);
-  backdrop-filter: blur(16px);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.4); backdrop-filter: blur(16px);
 }
 .pd-purchase-icon {
   width: 76px; height: 76px; border-radius: 18px;
   border: 1px solid; display: flex; align-items: center; justify-content: center;
 }
-
-/* Price */
 .pd-price-row { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
 .pd-price { font-size: 40px; font-weight: 900; color: var(--text-primary); letter-spacing: -0.04em; }
 .pd-original-price { font-size: 18px; color: var(--text-faint); text-decoration: line-through; }
 .pd-discount-badge {
   font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
-  background: rgba(34,197,94,0.12); color: #22c55e;
-  border: 1px solid rgba(34,197,94,0.25);
+  background: rgba(34,197,94,0.12); color: #22c55e; border: 1px solid rgba(34,197,94,0.25);
 }
-
-/* Buy button */
 .pd-buy-btn {
   display: flex; align-items: center; justify-content: center; gap: 10px;
   padding: 14px 24px; border-radius: var(--radius-md, 10px);
@@ -970,9 +1185,6 @@ const CSS = `
   transition: filter 200ms, transform 200ms; width: 100%;
 }
 .pd-buy-btn:hover { filter: brightness(1.12); transform: translateY(-2px); }
-.pd-buy-btn:active { transform: scale(0.98); }
-
-/* Quick links */
 .pd-quick-link {
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
   padding: 9px 10px; border-radius: var(--radius-md, 10px);
@@ -981,22 +1193,14 @@ const CSS = `
   text-decoration: none; transition: all 150ms;
 }
 .pd-quick-link:hover { border-color: var(--accent-primary); color: var(--accent-primary-h); }
-
-/* Trust */
 .pd-trust { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
 .pd-trust-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-muted); }
-
-/* ── Content ── */
 .pd-content { background: var(--bg-page); padding: 60px 24px 100px; }
-.pd-content-inner { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
-
-/* Section */
+.pd-content-inner { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
 .pd-section { display: flex; flex-direction: column; gap: 20px; }
 .pd-section-head { display: flex; flex-direction: column; gap: 6px; }
 .pd-section-title { font-size: 20px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; margin: 0; }
 .pd-section-sub { font-size: 14px; color: var(--text-muted); margin: 0; }
-
-/* Stats bar */
 .pd-stats-bar {
   display: grid; grid-template-columns: repeat(4, 1fr);
   gap: 1px; background: var(--border-default);
@@ -1005,56 +1209,20 @@ const CSS = `
 }
 @media (max-width: 640px) { .pd-stats-bar { grid-template-columns: repeat(2, 1fr); } }
 .pd-stat-item { padding: 22px 20px; background: var(--bg-card); display: flex; flex-direction: column; gap: 6px; }
-.pd-stat-label {
-  display: flex; align-items: center; gap: 7px;
-  font-size: 11px; font-weight: 600; color: var(--text-faint);
-  text-transform: uppercase; letter-spacing: 0.07em;
-}
+.pd-stat-label { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.07em; }
 .pd-stat-value { font-size: 20px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; }
-
-/* Features */
-.pd-features-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
-}
-@media (max-width: 480px) { .pd-features-grid { grid-template-columns: 1fr; } }
-.pd-feature-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 13px 15px;
-  background: var(--bg-card); border: 1px solid var(--border-default);
-  border-radius: var(--radius-md, 10px); transition: border-color 180ms;
-}
+.pd-features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.pd-feature-item { display: flex; align-items: center; gap: 12px; padding: 13px 15px; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md, 10px); transition: border-color 180ms; }
 .pd-feature-item:hover { border-color: var(--border-strong); }
-.pd-feature-check {
-  width: 26px; height: 26px; border-radius: 7px; border: 1px solid;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-
-/* Prose */
+.pd-feature-check { width: 26px; height: 26px; border-radius: 7px; border: 1px solid; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .pd-prose { display: flex; flex-direction: column; gap: 16px; }
 .pd-prose p { font-size: 15px; color: var(--text-secondary); line-height: 1.8; margin: 0; }
-@media (max-width: 640px) { .pd-prose p { font-size: 14px; } }
-
-/* Tech */
 .pd-tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-.pd-tech-item {
-  display: flex; align-items: center; gap: 10px; padding: 11px 14px;
-  background: var(--bg-card); border: 1px solid var(--border-default);
-  border-radius: var(--radius-md, 10px);
-  font-size: 13px; font-weight: 500; color: var(--text-secondary);
-  transition: border-color 180ms, color 180ms;
-}
+.pd-tech-item { display: flex; align-items: center; gap: 10px; padding: 11px 14px; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md, 10px); font-size: 13px; font-weight: 500; color: var(--text-secondary); transition: border-color 180ms, color 180ms; }
 .pd-tech-item:hover { border-color: var(--accent-primary); color: var(--text-primary); }
 .pd-tech-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-
-/* Requirements */
 .pd-req-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-.pd-req-card {
-  background: var(--bg-card); border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl, 16px); padding: 20px;
-  display: flex; flex-direction: column; gap: 14px;
-}
+.pd-req-card { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-xl, 16px); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 .pd-req-header { display: flex; align-items: center; gap: 10px; }
 .pd-req-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin: 0; }
 .pd-req-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -1062,44 +1230,27 @@ const CSS = `
 .pd-req-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
 .pd-platforms { display: flex; flex-wrap: wrap; gap: 7px; }
 .pd-platform-pill { font-size: 12px; font-weight: 500; padding: 4px 12px; border-radius: 99px; }
-
-/* Links */
 .pd-links { display: flex; flex-direction: column; gap: 12px; }
-.pd-link-card {
-  display: flex; align-items: center; gap: 16px;
-  padding: 16px 18px; border-radius: var(--radius-xl, 16px);
-  background: var(--bg-card); border: 1px solid var(--border-default);
-  text-decoration: none; transition: border-color 180ms, box-shadow 180ms;
-}
+.pd-link-card { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: var(--radius-xl, 16px); background: var(--bg-card); border: 1px solid var(--border-default); text-decoration: none; transition: border-color 180ms, box-shadow 180ms; }
 .pd-link-card:hover { border-color: var(--accent-primary); box-shadow: var(--shadow-md); }
-.pd-link-icon {
-  width: 42px; height: 42px; border-radius: var(--radius-lg);
-  border: 1px solid; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
+.pd-link-icon { width: 42px; height: 42px; border-radius: var(--radius-lg); border: 1px solid; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .pd-link-card > svg:last-child { margin-left: auto; color: var(--text-faint); flex-shrink: 0; }
 .pd-link-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .pd-link-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-
-/* Related */
 .pd-related-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 @media (max-width: 600px) { .pd-related-grid { grid-template-columns: 1fr; } }
-.pd-related-card {
-  background: var(--bg-card); border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl, 16px); overflow: hidden;
-  text-decoration: none; display: flex; flex-direction: column;
-  transition: border-color 200ms, box-shadow 200ms, transform 200ms;
-}
+.pd-related-card { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-xl, 16px); overflow: hidden; text-decoration: none; display: flex; flex-direction: column; transition: border-color 200ms, box-shadow 200ms, transform 200ms; }
 .pd-related-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); transform: translateY(-3px); }
 .pd-related-thumb { height: 110px; display: flex; align-items: center; justify-content: center; }
 .pd-related-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
-.pd-related-cat  { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; }
+.pd-related-cat { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; }
 .pd-related-title { font-size: 14px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; line-height: 1.3; }
-.pd-related-desc  { font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+.pd-related-desc { font-size: 12px; color: var(--text-muted); line-height: 1.55; }
 .pd-related-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
 `;
 
 // ─────────────────────────────────────────────────────────────────
-// Icons — all inline SVG, no external dependency
+// Icons
 // ─────────────────────────────────────────────────────────────────
 function ArrowLeftIcon() {
   return (

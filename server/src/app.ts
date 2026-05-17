@@ -15,6 +15,9 @@ import productRoutes from "./routes/products";
 import blogRoutes from "./routes/blog";
 import messageRoutes from "./routes/message";
 import subscribeRoutes from "./routes/subscribers";
+import uploadRoutes from "./routes/upload";
+import paymentsRoutes from "./routes/payments";
+import { handleWebhook } from "./controllers/payments.controller";
 
 const app: Application = express();
 
@@ -51,6 +54,12 @@ const authLimiter = rateLimit({
   max: 10,
   message: { error: "Too many login attempts, please try again later." },
 });
+
+app.post(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  handleWebhook,
+);
 
 // ─────────────────────────────────────────────────────────────────
 // Body Parsing & Utility Middleware
@@ -94,6 +103,8 @@ app.use("/api/skills", skillRoutes);
 // app.use('/api/testimonials', testimonialRoutes)
 app.use("/api/messages", messageRoutes);
 app.use("/api/subscribes", subscribeRoutes);
+app.use("/api/upload", uploadRoutes);
+app.use("/api/payments", paymentsRoutes);
 
 // ─────────────────────────────────────────────────────────────────
 // 404 Handler — catches any unmatched route

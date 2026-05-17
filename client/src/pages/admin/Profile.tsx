@@ -1,9 +1,7 @@
-// src/pages/admin/Profile.tsx
-// Full profile editor — all fields including the new split bio fields.
-
 import { useState, useEffect, useRef } from "react";
 import { useProfile, useUpdateProfile } from "../../hooks/useProfile";
 import type { Profile } from "../../types";
+import { uploadApi } from "../../services/api";
 
 /* ── toast ──────────────────────────────────────────────────────── */
 function useToast() {
@@ -169,6 +167,7 @@ function AvatarPreview({ url, name }: { url?: string | null; name?: string }) {
       .map((w) => w[0] ?? "")
       .join("")
       .toUpperCase() || "?";
+
   return (
     <div
       style={{
@@ -207,6 +206,108 @@ function AvatarPreview({ url, name }: { url?: string | null; name?: string }) {
         >
           {initials}
         </span>
+      )}
+    </div>
+  );
+}
+
+/* ── file upload button ─────────────────────────────────────── */
+function FileUploadButton({
+  label,
+  accept,
+  onUpload,
+  uploading,
+  currentUrl,
+  hint,
+}: {
+  label: string;
+  accept: string;
+  onUpload: (file: File) => void;
+  uploading: boolean;
+  currentUrl?: string | null;
+  hint?: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        style={{ display: "none" }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onUpload(file);
+          e.target.value = ""; // allow re-upload of same file
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        disabled={uploading}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          padding: "8px 14px",
+          borderRadius: "var(--radius-md)",
+          border: "1px solid var(--border-default)",
+          background: "var(--bg-surface)",
+          color: uploading ? "var(--text-faint)" : "var(--text-secondary)",
+          fontSize: 13,
+          fontFamily: "var(--font-sans)",
+          cursor: uploading ? "not-allowed" : "pointer",
+          width: "100%",
+          transition: "all 150ms",
+        }}
+        onMouseEnter={(e) => {
+          if (!uploading)
+            (e.currentTarget as HTMLElement).style.borderColor =
+              "var(--accent-primary)";
+        }}
+        onMouseLeave={(e) => {
+          (e.currentTarget as HTMLElement).style.borderColor =
+            "var(--border-default)";
+        }}
+      >
+        {uploading ? <SpinnerIcon /> : <UploadIcon />}
+        <span style={{ flex: 1, textAlign: "left" }}>
+          {uploading
+            ? "Uploading…"
+            : currentUrl
+              ? `Replace ${label}`
+              : `Upload ${label}`}
+        </span>
+        {currentUrl && !uploading && (
+          <div style={{ display: "flex", gap: 8 }}>
+            <a
+              href={`${import.meta.env.VITE_API_URL || "http://localhost:4000/api"}/upload/resume/view`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              style={{ color: "var(--accent-primary-h)", fontSize: 11 }}
+            >
+              View
+            </a>
+            <span style={{ color: "var(--border-strong)", fontSize: 11 }}>
+              ·
+            </span>
+            <a
+              href={currentUrl}
+              download
+              onClick={(e) => e.stopPropagation()}
+              style={{ color: "var(--accent-primary-h)", fontSize: 11 }}
+            >
+              Download
+            </a>
+          </div>
+        )}
+      </button>
+      {hint && (
+        <p style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 4 }}>
+          {hint}
+        </p>
       )}
     </div>
   );
@@ -450,6 +551,36 @@ export default function AdminProfile() {
   const [form, setForm] = useState<Partial<Profile>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingResume, setUploadingResume] = useState(false);
+
+  const handleAvatarUpload = async (file: File) => {
+    setUploadingAvatar(true);
+    try {
+      const res = await uploadApi.avatar(file);
+      const url = res.data.data?.url ?? null;
+      set("avatarUrl", url);
+      show("Avatar uploaded!", "success");
+    } catch {
+      show("Avatar upload failed. Max 2MB, images only.", "error");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleResumeUpload = async (file: File) => {
+    setUploadingResume(true);
+    try {
+      const res = await uploadApi.resume(file);
+      const url = res.data.data?.url ?? null;
+      set("resumeUrl", url);
+      show("Resume uploaded!", "success");
+    } catch {
+      show("Resume upload failed. Max 5MB, PDF only.", "error");
+    } finally {
+      setUploadingResume(false);
+    }
+  };
   const initialRef = useRef<Partial<Profile>>({});
 
   useEffect(() => {
@@ -634,26 +765,22 @@ export default function AdminProfile() {
                 width: "100%",
               }}
             >
-              <div>
-                <Label>Avatar URL</Label>
-                <input
-                  className="input"
-                  placeholder="https://…/avatar.jpg"
-                  value={form.avatarUrl ?? ""}
-                  onChange={(e) => set("avatarUrl", e.target.value || null)}
-                  style={{ minWidth: 200 }}
-                />
-              </div>
-              <div>
-                <Label>Resume URL</Label>
-                <input
-                  className="input"
-                  placeholder="https://…/resume.pdf"
-                  value={form.resumeUrl ?? ""}
-                  onChange={(e) => set("resumeUrl", e.target.value || null)}
-                  style={{ minWidth: 200 }}
-                />
-              </div>
+              <FileUploadButton
+                label="Avatar"
+                accept="image/*"
+                onUpload={handleAvatarUpload}
+                uploading={uploadingAvatar}
+                currentUrl={form.avatarUrl}
+                hint="JPG, PNG, WebP — max 2MB. Auto-cropped to 400×400."
+              />
+              <FileUploadButton
+                label="Resume"
+                accept=".pdf,application/pdf"
+                onUpload={handleResumeUpload}
+                uploading={uploadingResume}
+                currentUrl={form.resumeUrl}
+                hint="PDF only — max 5MB."
+              />
             </div>
           </div>
           <div
@@ -1299,6 +1426,24 @@ function PlusIcon() {
     >
       <line x1="12" y1="5" x2="12" y2="19" />
       <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  );
+}
+function UploadIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
     </svg>
   );
 }

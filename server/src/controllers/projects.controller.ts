@@ -75,6 +75,8 @@ export async function createProject(req: Request, res: Response) {
       description,
       longDescription,
       imageUrl,
+      previewImages = [],
+      videoUrl,
       category,
       tags = [],
       tech = [],
@@ -109,6 +111,10 @@ export async function createProject(req: Request, res: Response) {
         description: (description ?? "").trim(),
         longDescription: longDescription?.trim() || null,
         imageUrl: imageUrl?.trim() || null,
+        previewImages: Array.isArray(previewImages)
+          ? previewImages.filter(Boolean)
+          : [],
+        videoUrl: videoUrl?.trim() || null,
         category: category.trim(),
         tags: Array.isArray(tags) ? tags.filter(Boolean) : [],
         tech: Array.isArray(tech) ? tech.filter(Boolean) : [],
@@ -169,6 +175,8 @@ export async function updateProject(req: Request, res: Response) {
       description,
       longDescription,
       imageUrl,
+      previewImages = [],
+      videoUrl,
       category,
       tags,
       tech,
@@ -190,6 +198,12 @@ export async function updateProject(req: Request, res: Response) {
           longDescription: longDescription?.trim() || null,
         }),
         ...(imageUrl !== undefined && { imageUrl: imageUrl?.trim() || null }),
+        ...(previewImages !== undefined && {
+          previewImages: Array.isArray(previewImages)
+            ? previewImages.filter(Boolean)
+            : [],
+        }),
+        ...(videoUrl !== undefined && { videoUrl: videoUrl?.trim() || null }),
         ...(category !== undefined && { category: category.trim() }),
         ...(tags !== undefined && { tags: tags.filter(Boolean) }),
         ...(tech !== undefined && { tech: tech.filter(Boolean) }),

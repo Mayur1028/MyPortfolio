@@ -141,3 +141,114 @@ export function productHtml(
     ${unsubFooter(subscriberEmail)}
   `);
 }
+
+// ─────────────────────────────────────────────────────────────────
+// Receipt email — sent immediately after payment succeeds
+// ─────────────────────────────────────────────────────────────────
+
+export function receiptHtml(order: {
+  id: number;
+  buyerName: string;
+  productTitle: string;
+  amount: number; // in cents
+  providerPaymentId: string | null;
+  createdAt: Date | string;
+}): string {
+  const dollars = `$${(order.amount / 100).toFixed(2)}`;
+  const date = new Date(order.createdAt).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  return `
+  <div style="font-family:sans-serif;max-width:540px;margin:0 auto;padding:32px;
+              background:#0f172a;color:#e2e8f0;border-radius:12px;">
+ 
+    <h2 style="color:#818cf8;margin-top:0;margin-bottom:4px;">Payment Receipt</h2>
+    <p style="color:#94a3b8;margin-top:0;">
+      Thank you for your purchase, ${order.buyerName}!
+    </p>
+ 
+    <hr style="border:none;border-top:1px solid #1e293b;margin:24px 0;"/>
+ 
+    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+      <tr>
+        <td style="color:#94a3b8;padding:7px 0;">Order ID</td>
+        <td style="text-align:right;font-weight:600;">#${order.id}</td>
+      </tr>
+      <tr>
+        <td style="color:#94a3b8;padding:7px 0;">Product</td>
+        <td style="text-align:right;font-weight:600;">${order.productTitle}</td>
+      </tr>
+      <tr>
+        <td style="color:#94a3b8;padding:7px 0;">Amount Paid</td>
+        <td style="text-align:right;font-weight:700;color:#34d399;">${dollars}</td>
+      </tr>
+      <tr>
+        <td style="color:#94a3b8;padding:7px 0;">Payment ID</td>
+        <td style="text-align:right;font-size:12px;color:#64748b;">
+          ${order.providerPaymentId ?? "—"}
+        </td>
+      </tr>
+      <tr>
+        <td style="color:#94a3b8;padding:7px 0;">Date</td>
+        <td style="text-align:right;">${date}</td>
+      </tr>
+    </table>
+ 
+    <hr style="border:none;border-top:1px solid #1e293b;margin:24px 0;"/>
+ 
+    <p style="font-size:13px;color:#64748b;margin:0;">
+      A GitHub collaboration invite has been sent to your account separately.
+      Check your GitHub notifications to accept it.
+    </p>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// GitHub delivery email — sent after collaborator invite is dispatched
+// ─────────────────────────────────────────────────────────────────
+
+export function githubDeliveryHtml(p: {
+  buyerName: string;
+  productTitle: string;
+  buyerGithub: string;
+  repoUrl: string;
+}): string {
+  return `
+  <div style="font-family:sans-serif;max-width:540px;margin:0 auto;padding:32px;
+              background:#0f172a;color:#e2e8f0;border-radius:12px;">
+ 
+    <h2 style="color:#34d399;margin-top:0;margin-bottom:4px;">
+      Your purchase is ready 🎉
+    </h2>
+    <p style="color:#94a3b8;margin-top:0;">
+      Hi ${p.buyerName}, here's how to access
+      <strong style="color:#e2e8f0;">${p.productTitle}</strong>.
+    </p>
+ 
+    <hr style="border:none;border-top:1px solid #1e293b;margin:24px 0;"/>
+ 
+    <ol style="color:#cbd5e1;font-size:14px;line-height:2.4;padding-left:20px;margin:0;">
+      <li>
+        Open your GitHub notifications — a collaborator invite was sent to
+        <strong style="color:#e2e8f0;">@${p.buyerGithub}</strong>.
+      </li>
+      <li>Accept the invite (expires in 7 days).</li>
+      <li>
+        Visit your private repository:<br/>
+        <a href="${p.repoUrl}"
+           style="color:#818cf8;word-break:break-all;">${p.repoUrl}</a>
+      </li>
+      <li>Clone or download the source code.</li>
+    </ol>
+ 
+    <hr style="border:none;border-top:1px solid #1e293b;margin:24px 0;"/>
+ 
+    <p style="font-size:13px;color:#64748b;margin:0;">
+      Reply to this email if you have any trouble accessing the repo.
+      Enjoy the product!
+    </p>
+  </div>`;
+}

@@ -19,6 +19,8 @@ function normalizeProduct(p: Product): Product {
     price: Number(p.price) || 0,
     originalPrice: Number(p.originalPrice) || 0,
     badge: p.badge ?? null,
+    videoUrl: p.videoUrl ?? null,
+    githubRepo: p.githubRepo ?? null,
     demoUrl: p.demoUrl ?? null, // ← ADD
     docsUrl: p.docsUrl ?? null, // ← ADD
     version: p.version ?? null, // ← ADD

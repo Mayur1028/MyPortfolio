@@ -1,15 +1,14 @@
 // src/components/sections/About.tsx
-// Stats strip REMOVED (shown in Hero already).
-// Fields used: aboutBio, servicesText, aboutHighlights,
-//              name, avatarUrl, location, isAvailable, title
-//              githubUrl, linkedinUrl, twitterUrl, email
+// Redesigned — no avatar repeat, no social links repeat.
+// Layout: full-width header → two-col (bio narrative | identity/stats card)
+//         → highlight cards row at bottom.
 
 import { useRef, useEffect, useState } from "react";
 import { useProfile } from "../../hooks/useProfile";
 
 type Highlight = { icon: string; title: string; desc: string };
 
-function useInView(threshold = 0.15) {
+function useInView(threshold = 0.1) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -27,7 +26,72 @@ function useInView(threshold = 0.15) {
   return { ref, inView };
 }
 
-function HighlightCard({
+// ── Skeleton ───────────────────────────────────────────────────
+function Sk({ w, h, r = 6 }: { w: number | string; h: number; r?: number }) {
+  return (
+    <span
+      style={{
+        display: "block",
+        width: w,
+        height: h,
+        borderRadius: r,
+        background:
+          "linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-surface) 50%, var(--bg-elevated) 75%)",
+        backgroundSize: "200% 100%",
+        animation: "ab-shimmer 1.4s ease-in-out infinite",
+      }}
+    />
+  );
+}
+
+// ── Stat pill ──────────────────────────────────────────────────
+function StatPill({
+  value,
+  suffix,
+  label,
+  visible,
+  delay,
+}: {
+  value: number;
+  suffix: string;
+  label: string;
+  visible: boolean;
+  delay: number;
+}) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!visible || value === 0) return;
+    let start: number | null = null;
+    const step = (ts: number) => {
+      if (!start) start = ts;
+      const p = Math.min((ts - start) / 1200, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setCount(Math.floor(eased * value));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, [visible, value]);
+
+  return (
+    <div
+      className="ab-stat"
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: visible ? "translateY(0)" : "translateY(16px)",
+        transition: `opacity 0.5s ease ${delay}ms, transform 0.5s ease ${delay}ms`,
+      }}
+    >
+      <span className="ab-stat-val">
+        {count}
+        {suffix}
+      </span>
+      <span className="ab-stat-lbl">{label}</span>
+    </div>
+  );
+}
+
+// ── Highlight card ─────────────────────────────────────────────
+function HCard({
   h,
   visible,
   delay,
@@ -36,97 +100,52 @@ function HighlightCard({
   visible: boolean;
   delay: number;
 }) {
-  const [hovered, setHovered] = useState(false);
+  const [hov, setHov] = useState(false);
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      className="ab-hcard"
       style={{
-        background: "var(--bg-card)",
-        border: `1px solid ${hovered ? "var(--accent-primary)" : "var(--border-default)"}`,
-        borderRadius: "var(--radius-xl)",
-        padding: "24px 20px",
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
         opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(20px)",
-        transition: `opacity 0.55s ease ${delay}ms, transform 0.55s ease ${delay}ms, border-color 200ms, box-shadow 200ms`,
-        boxShadow: hovered
+        transform: visible ? "translateY(0)" : "translateY(24px)",
+        transition: `opacity 0.55s ease ${delay}ms, transform 0.55s ease ${delay}ms`,
+        borderColor: hov ? "var(--accent-primary)" : "var(--border-default)",
+        boxShadow: hov
           ? "0 0 0 1px var(--accent-primary-10), var(--shadow-md)"
-          : "var(--shadow-sm)",
-        cursor: "default",
+          : "none",
       }}
     >
       <div
+        className="ab-hcard-icon"
         style={{
-          width: 48,
-          height: 48,
-          borderRadius: "var(--radius-lg)",
-          background: hovered
+          background: hov
             ? "linear-gradient(135deg, var(--accent-primary-20), var(--accent-cyan-15))"
-            : "var(--bg-surface)",
-          border: `1px solid ${hovered ? "var(--accent-primary)" : "var(--border-default)"}`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 22,
-          transition: "background 200ms, border-color 200ms",
-          flexShrink: 0,
+            : "var(--bg-elevated)",
+          borderColor: hov ? "var(--accent-primary)" : "var(--border-default)",
         }}
       >
         {h.icon}
       </div>
-      <h3
-        style={{
-          fontSize: 15,
-          fontWeight: 600,
-          color: "var(--text-primary)",
-          letterSpacing: "-0.01em",
-        }}
-      >
-        {h.title}
-      </h3>
-      <p style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.65 }}>
-        {h.desc}
-      </p>
+      <div>
+        <p className="ab-hcard-title">{h.title}</p>
+        <p className="ab-hcard-desc">{h.desc}</p>
+      </div>
     </div>
   );
 }
 
-function Skeleton({
-  w,
-  h,
-  radius = 6,
-}: {
-  w: number | string;
-  h: number;
-  radius?: number;
-}) {
-  return (
-    <span
-      style={{
-        display: "block",
-        width: w,
-        height: h,
-        borderRadius: radius,
-        background:
-          "linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-surface) 50%, var(--bg-elevated) 75%)",
-        backgroundSize: "200% 100%",
-        animation: "about-shimmer 1.4s ease-in-out infinite",
-      }}
-    />
-  );
-}
-
+// ── Main ───────────────────────────────────────────────────────
 export default function About() {
   const { data: profile, isLoading } = useProfile();
-  const { ref: sectionRef, inView } = useInView(0.1);
+  const { ref: secRef, inView } = useInView(0.08);
+  const { ref: cardRef, inView: cardInView } = useInView(0.1);
+  const { ref: statRef, inView: statInView } = useInView(0.2);
 
   const highlights: Highlight[] = (() => {
     try {
-      const parsed = JSON.parse((profile as any)?.aboutHighlights ?? "[]");
-      return Array.isArray(parsed) ? parsed : [];
+      const p = JSON.parse((profile as any)?.aboutHighlights ?? "[]");
+      return Array.isArray(p) ? p : [];
     } catch {
       return [];
     }
@@ -141,194 +160,288 @@ export default function About() {
     (profile as any)?.servicesText ||
     "Open to freelance, full-time & long-term collaborations";
 
+  const stats = [
+    { value: profile?.yearsExperience ?? 5, suffix: "+", label: "Years" },
+    { value: profile?.projectsCompleted ?? 50, suffix: "+", label: "Projects" },
+    { value: profile?.happyClients ?? 30, suffix: "+", label: "Clients" },
+    { value: profile?.productsSold ?? 200, suffix: "+", label: "Products" },
+  ];
+
   return (
     <>
-      <style>{ABOUT_CSS}</style>
-      <section id="about" ref={sectionRef} className="about-section">
-        <div className="about-inner">
-          {/* Section label + heading */}
+      <style>{CSS}</style>
+      <section id="about" className="ab-section" ref={secRef}>
+        {/* ── decorative blobs ── */}
+        <div className="ab-blob ab-blob-1" />
+        <div className="ab-blob ab-blob-2" />
+
+        <div className="ab-inner">
+          {/* ── Header ── */}
           <div
-            className="about-header"
+            className="ab-header"
             style={{
               opacity: inView ? 1 : 0,
-              transform: inView ? "translateY(0)" : "translateY(20px)",
-              transition: "opacity 0.6s ease 0ms, transform 0.6s ease 0ms",
+              transform: inView ? "none" : "translateY(20px)",
+              transition: "opacity 0.6s ease, transform 0.6s ease",
             }}
           >
             <span className="section-label">About Me</span>
-            <h2 className="section-heading about-heading">
+            <h2 className="section-heading">
               Passionate about building{" "}
-              <span className="gradient-text">great things</span>
+              <span className="gradient-text">
+                <br></br>great things
+              </span>
             </h2>
           </div>
 
-          {/* Bio + Avatar row */}
-          <div className="about-bio-row">
-            {/* Left: bio */}
+          {/* ── Two-column main body ── */}
+          <div className="ab-body">
+            {/* LEFT — narrative bio */}
             <div
-              className="about-bio-left"
+              className="ab-bio-col"
               style={{
                 opacity: inView ? 1 : 0,
-                transform: inView ? "translateX(0)" : "translateX(-24px)",
+                transform: inView ? "none" : "translateX(-28px)",
                 transition:
-                  "opacity 0.65s ease 100ms, transform 0.65s ease 100ms",
+                  "opacity 0.65s ease 120ms, transform 0.65s ease 120ms",
               }}
             >
-              {isLoading ? (
-                <div
-                  style={{ display: "flex", flexDirection: "column", gap: 10 }}
-                >
-                  <Skeleton w="100%" h={18} />
-                  <Skeleton w="92%" h={18} />
-                  <Skeleton w="80%" h={18} />
-                  <Skeleton w="100%" h={18} />
-                  <Skeleton w="70%" h={18} />
-                </div>
-              ) : bioParagraphs.length > 0 ? (
-                bioParagraphs.map((para: string, i: number) => (
-                  <p key={i} className="about-para">
-                    {para}
-                  </p>
-                ))
-              ) : (
-                <p className="about-para">
-                  Full-Stack Developer &amp; Freelancer with{" "}
-                  {profile?.yearsExperience ?? 5}+ years building scalable web
-                  apps, SaaS products, and everything in between. I love turning
-                  complex ideas into clean, maintainable code that actually
-                  ships.
-                </p>
-              )}
+              {/* Decorative quote mark */}
+              <div className="ab-quote-mark">"</div>
 
-              {/* Services pill */}
-              <div className="about-services-pill">
-                <span className="about-services-dot" />
-                {servicesText}
+              <div className="ab-bio-text">
+                {isLoading ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                    }}
+                  >
+                    {[100, 92, 85, 100, 78, 90].map((w, i) => (
+                      <Sk key={i} w={`${w}%`} h={17} />
+                    ))}
+                  </div>
+                ) : bioParagraphs.length > 0 ? (
+                  bioParagraphs.map((para: string, i: number) => (
+                    <p
+                      key={i}
+                      className="ab-para"
+                      style={{
+                        opacity: inView ? 1 : 0,
+                        transform: inView ? "none" : "translateY(10px)",
+                        transition: `opacity 0.5s ease ${180 + i * 80}ms, transform 0.5s ease ${180 + i * 80}ms`,
+                      }}
+                    >
+                      {para}
+                    </p>
+                  ))
+                ) : (
+                  <p className="ab-para">
+                    Full-Stack Developer &amp; Freelancer building scalable web
+                    apps and SaaS products that actually ship. I love turning
+                    complex problems into clean, maintainable solutions.
+                  </p>
+                )}
               </div>
 
-              {/* Socials */}
-              {!isLoading && (
-                <div className="about-socials">
-                  {profile?.githubUrl && (
-                    <a
-                      href={profile.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-social-btn"
-                      aria-label="GitHub"
-                    >
-                      <GithubIcon />
-                    </a>
-                  )}
-                  {profile?.linkedinUrl && (
-                    <a
-                      href={profile.linkedinUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-social-btn"
-                      aria-label="LinkedIn"
-                    >
-                      <LinkedinIcon />
-                    </a>
-                  )}
-                  {profile?.twitterUrl && (
-                    <a
-                      href={profile.twitterUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-social-btn"
-                      aria-label="Twitter"
-                    >
-                      <TwitterIcon />
-                    </a>
-                  )}
-                  {profile?.email && (
-                    <a
-                      href={`mailto:${profile.email}`}
-                      className="about-social-btn"
-                      aria-label="Email"
-                    >
-                      <MailIcon />
-                    </a>
-                  )}
-                  {profile?.location && (
-                    <span className="about-location">
-                      <PinIcon /> {profile.location}
-                    </span>
-                  )}
-                </div>
+              {/* Services pill */}
+              <div className="ab-services">
+                <span className="ab-services-dot" />
+                <span>{servicesText}</span>
+              </div>
+
+              {/* Resume CTA — only shown if resumeUrl exists */}
+              {profile?.resumeUrl && (
+                <a
+                  href={profile.resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ab-resume-btn"
+                >
+                  <DownloadIcon />
+                  Download Resume
+                </a>
               )}
             </div>
 
-            {/* Right: avatar card */}
+            {/* RIGHT — identity card */}
             <div
-              className="about-avatar-col"
+              className="ab-card-col"
+              ref={cardRef}
               style={{
                 opacity: inView ? 1 : 0,
-                transform: inView
-                  ? "translateX(0) scale(1)"
-                  : "translateX(24px) scale(0.95)",
+                transform: inView ? "none" : "translateX(28px) scale(0.97)",
                 transition:
-                  "opacity 0.65s ease 180ms, transform 0.65s cubic-bezier(0.34,1.56,0.64,1) 180ms",
+                  "opacity 0.65s ease 200ms, transform 0.65s cubic-bezier(0.34,1.56,0.64,1) 200ms",
               }}
             >
-              <div className="about-avatar-card">
-                <div className="about-avatar-ring" />
-                <div className="about-avatar">
-                  {profile?.avatarUrl ? (
-                    <img
-                      src={profile.avatarUrl}
-                      alt={profile.name}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                      }}
-                    />
-                  ) : (
-                    <span className="about-avatar-initials">
-                      {(profile?.name ?? "JD")
+              <div className="ab-id-card">
+                {/* Card header stripe */}
+                <div className="ab-card-stripe" />
+
+                {/* Name + title block */}
+                <div className="ab-card-identity">
+                  <div className="ab-card-monogram">
+                    {isLoading ? (
+                      <Sk w={40} h={40} r={10} />
+                    ) : (
+                      (profile?.name ?? "JD")
                         .split(" ")
                         .slice(0, 2)
                         .map((w: string) => w[0])
                         .join("")
-                        .toUpperCase()}
+                        .toUpperCase()
+                    )}
+                  </div>
+                  <div>
+                    <p className="ab-card-name">
+                      {isLoading ? (
+                        <Sk w={140} h={18} />
+                      ) : (
+                        (profile?.name ?? "Your Name")
+                      )}
+                    </p>
+                    <p className="ab-card-title">
+                      {isLoading ? (
+                        <Sk w={200} h={13} />
+                      ) : (
+                        (profile?.title ?? "Full-Stack Developer")
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="ab-card-divider" />
+
+                {/* Info rows */}
+                <div className="ab-card-rows">
+                  {profile?.location && (
+                    <div className="ab-card-row">
+                      <span className="ab-card-row-icon">
+                        <PinIcon />
+                      </span>
+                      <span className="ab-card-row-val">
+                        {profile.location}
+                      </span>
+                    </div>
+                  )}
+                  {profile?.email && (
+                    <div className="ab-card-row">
+                      <span className="ab-card-row-icon">
+                        <MailIcon />
+                      </span>
+                      <a
+                        href={`mailto:${profile.email}`}
+                        className="ab-card-row-link"
+                      >
+                        {profile.email}
+                      </a>
+                    </div>
+                  )}
+                  <div className="ab-card-row">
+                    <span className="ab-card-row-icon">
+                      <CircleIcon active={profile?.isAvailable !== false} />
                     </span>
+                    <span
+                      className="ab-card-row-val"
+                      style={{
+                        color:
+                          profile?.isAvailable !== false
+                            ? "#22c55e"
+                            : "#f59e0b",
+                        fontWeight: 500,
+                      }}
+                    >
+                      {profile?.isAvailable !== false
+                        ? "Available for work"
+                        : "Currently busy"}
+                    </span>
+                  </div>
+                  {profile?.availability && profile.isAvailable && (
+                    <div className="ab-card-row">
+                      <span className="ab-card-row-icon">
+                        <ClockIcon />
+                      </span>
+                      <span className="ab-card-row-val">
+                        {profile.availability}
+                      </span>
+                    </div>
                   )}
                 </div>
-                <div className="about-avatar-info">
-                  <span className="about-avatar-name">
-                    {isLoading ? (
-                      <Skeleton w={120} h={16} />
-                    ) : (
-                      (profile?.name ?? "Your Name")
-                    )}
-                  </span>
-                  <span className="about-avatar-title">
-                    {isLoading ? (
-                      <Skeleton w={180} h={13} />
-                    ) : (
-                      (profile?.title ?? "Full-Stack Developer")
-                    )}
-                  </span>
-                </div>
+
+                <div className="ab-card-divider" />
+
+                {/* Social links */}
                 {!isLoading && (
-                  <div
-                    className={`about-avail-badge ${profile?.isAvailable !== false ? "about-avail-badge--on" : "about-avail-badge--off"}`}
-                  >
-                    <span className="about-avail-dot" />
-                    {profile?.isAvailable !== false
-                      ? "Available for work"
-                      : "Currently busy"}
+                  <div className="ab-card-socials">
+                    {profile?.githubUrl && (
+                      <a
+                        href={profile.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ab-card-social"
+                        aria-label="GitHub"
+                      >
+                        <GithubIcon />
+                      </a>
+                    )}
+                    {profile?.linkedinUrl && (
+                      <a
+                        href={profile.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ab-card-social"
+                        aria-label="LinkedIn"
+                      >
+                        <LinkedinIcon />
+                      </a>
+                    )}
+                    {profile?.twitterUrl && (
+                      <a
+                        href={profile.twitterUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ab-card-social"
+                        aria-label="Twitter / X"
+                      >
+                        <TwitterIcon />
+                      </a>
+                    )}
+                    {profile?.websiteUrl && (
+                      <a
+                        href={profile.websiteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ab-card-social"
+                        aria-label="Website"
+                      >
+                        <GlobeIcon />
+                      </a>
+                    )}
                   </div>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Highlight cards */}
+          {/* ── Stats strip ── */}
+          <div className="ab-stats-strip" ref={statRef}>
+            {stats.map(({ value, suffix, label }, i) => (
+              <StatPill
+                key={label}
+                value={value}
+                suffix={suffix}
+                label={label}
+                visible={statInView}
+                delay={i * 90}
+              />
+            ))}
+          </div>
+
+          {/* ── Highlight cards ── */}
           {(isLoading || highlights.length > 0) && (
-            <div className="about-highlights">
+            <div className="ab-highlights">
               {isLoading
                 ? [0, 1, 2, 3].map((i) => (
                     <div
@@ -338,15 +451,15 @@ export default function About() {
                         overflow: "hidden",
                       }}
                     >
-                      <Skeleton w="100%" h={160} radius={14} />
+                      <Sk w="100%" h={110} r={14} />
                     </div>
                   ))
                 : highlights.map((h, i) => (
-                    <HighlightCard
+                    <HCard
                       key={i}
                       h={h}
                       visible={inView}
-                      delay={300 + i * 80}
+                      delay={400 + i * 80}
                     />
                   ))}
             </div>
@@ -357,161 +470,355 @@ export default function About() {
   );
 }
 
-const ABOUT_CSS = `
-@keyframes about-shimmer {
+// ── CSS ────────────────────────────────────────────────────────
+const CSS = `
+@keyframes ab-shimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 
-.about-section {
-  padding: 96px 24px;
+.ab-section {
+  padding: 100px 24px;
   background: var(--bg-page);
-  position: relative; overflow: hidden;
-}
-.about-section::before {
-  content: '';
-  position: absolute; top: -80px; right: -80px;
-  width: 440px; height: 440px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(99,102,241,0.07) 0%, transparent 65%);
-  pointer-events: none;
+  position: relative;
+  overflow: hidden;
 }
 
-.about-inner {
-  max-width: 1200px; margin: 0 auto;
-  display: flex; flex-direction: column; gap: 56px;
+/* Decorative blobs */
+.ab-blob {
+  position: absolute; border-radius: 50%;
+  pointer-events: none; filter: blur(80px);
+}
+.ab-blob-1 {
+  width: 480px; height: 480px;
+  top: -80px; right: -120px;
+  background: radial-gradient(circle, rgba(99,102,241,0.06) 0%, transparent 70%);
+}
+.ab-blob-2 {
+  width: 360px; height: 360px;
+  bottom: -60px; left: -80px;
+  background: radial-gradient(circle, rgba(6,182,212,0.05) 0%, transparent 70%);
+}
+
+.ab-inner {
+  max-width: 1160px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 60px;
+  position: relative; z-index: 1;
 }
 
 /* Header */
-.about-header { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
-.about-heading { max-width: 600px; }
+.ab-header {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 16px; text-align: center;
+}
 
-/* Bio row */
-.about-bio-row {
+/* Two-col body */
+.ab-body {
   display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 56px; align-items: center;
+  grid-template-columns: 1fr 340px;
+  gap: 52px;
+  align-items: start;
 }
-@media (max-width: 900px) {
-  .about-bio-row { grid-template-columns: 1fr; gap: 40px; }
-  .about-avatar-col { display: flex; justify-content: center; order: -1; }
+@media (max-width: 920px) {
+  .ab-body { grid-template-columns: 1fr; gap: 36px; }
 }
 
-.about-bio-left { display: flex; flex-direction: column; gap: 20px; }
-.about-para { font-size: 15px; color: var(--text-secondary); line-height: 1.80; }
-@media (max-width: 640px) { .about-para { font-size: 14px; } }
+/* ── Bio column ── */
+.ab-bio-col {
+  display: flex; flex-direction: column; gap: 24px;
+  position: relative;
+}
 
-.about-services-pill {
-  display: inline-flex; align-items: center; gap: 8px;
+.ab-quote-mark {
+  font-size: 120px; font-weight: 900; line-height: 0.7;
+  color: var(--accent-primary-10);
+  font-family: Georgia, serif;
+  position: absolute; top: -24px; left: -12px;
+  pointer-events: none; user-select: none;
+  z-index: 0;
+}
+
+.ab-bio-text {
+  display: flex; flex-direction: column; gap: 16px;
+  position: relative; z-index: 1;
+  padding-left: 20px;
+  border-left: 2px solid var(--accent-primary-20);
+}
+
+.ab-para {
+  font-size: 15.5px; color: var(--text-secondary);
+  line-height: 1.85; margin: 0;
+}
+@media (max-width: 640px) { .ab-para { font-size: 14px; } }
+
+.ab-services {
+  display: inline-flex; align-items: center; gap: 10px;
   font-size: 13px; font-weight: 500; color: var(--accent-primary-h);
   background: var(--accent-primary-10); border: 1px solid var(--accent-primary-20);
-  border-radius: 99px; padding: 7px 16px; width: fit-content; letter-spacing: 0.01em;
+  border-radius: 99px; padding: 8px 18px; width: fit-content;
 }
-.about-services-dot {
+.ab-services-dot {
   width: 7px; height: 7px; border-radius: 50%;
-  background: var(--accent-primary); box-shadow: 0 0 8px rgba(99,102,241,0.5);
-  animation: pulse-dot 2s ease-in-out infinite; flex-shrink: 0;
+  background: var(--accent-primary);
+  box-shadow: 0 0 8px rgba(99,102,241,0.5);
+  animation: pulse-dot 2s ease-in-out infinite;
+  flex-shrink: 0;
 }
 
-.about-socials { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.about-social-btn {
-  width: 36px; height: 36px; border-radius: var(--radius-md);
+.ab-resume-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: var(--radius-md);
+  background: var(--bg-surface); border: 1px solid var(--border-default);
+  color: var(--text-secondary); font-size: 13px; font-weight: 500;
+  text-decoration: none; width: fit-content;
+  transition: all 180ms;
+}
+.ab-resume-btn:hover {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-10);
+  color: var(--accent-primary-h);
+  transform: translateY(-2px);
+}
+
+/* ── Identity card ── */
+.ab-card-col {}
+
+.ab-id-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+}
+
+.ab-card-stripe {
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-cyan), var(--accent-primary));
+  background-size: 200% 100%;
+  animation: ab-stripe 3s linear infinite;
+}
+@keyframes ab-stripe {
+  0%   { background-position: 0% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.ab-card-identity {
+  display: flex; align-items: center; gap: 16px;
+  padding: 24px 24px 20px;
+}
+
+.ab-card-monogram {
+  width: 52px; height: 52px; border-radius: var(--radius-lg); flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent-primary-20), var(--accent-cyan-15));
+  border: 1px solid var(--accent-primary-20);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 800; letter-spacing: -0.04em;
+  background-clip: text;
+  color: var(--accent-primary-h);
+}
+
+.ab-card-name {
+  font-size: 16px; font-weight: 700; color: var(--text-primary);
+  letter-spacing: -0.02em; margin: 0 0 3px;
+}
+.ab-card-title {
+  font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.4;
+}
+
+.ab-card-divider {
+  height: 1px; background: var(--border-subtle); margin: 0 24px;
+}
+
+.ab-card-rows {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 18px 24px;
+}
+.ab-card-row {
+  display: flex; align-items: center; gap: 10px;
+}
+.ab-card-row-icon {
+  color: var(--text-faint); display: flex; flex-shrink: 0;
+}
+.ab-card-row-val {
+  font-size: 13px; color: var(--text-secondary);
+}
+.ab-card-row-link {
+  font-size: 13px; color: var(--accent-primary-h);
+  text-decoration: none;
+}
+.ab-card-row-link:hover { text-decoration: underline; }
+
+.ab-card-socials {
+  display: flex; gap: 8px; padding: 16px 24px 20px; flex-wrap: wrap;
+}
+.ab-card-social {
+  width: 34px; height: 34px; border-radius: var(--radius-md);
   border: 1px solid var(--border-default); background: var(--bg-surface);
   color: var(--text-muted); display: flex; align-items: center; justify-content: center;
-  text-decoration: none; transition: all 180ms;
+  text-decoration: none; transition: all 160ms;
 }
-.about-social-btn:hover { border-color: var(--accent-primary); background: var(--accent-primary-10); color: var(--accent-primary-h); transform: translateY(-2px); }
-.about-location { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-muted); margin-left: 4px; }
-
-/* Avatar card */
-.about-avatar-col {}
-.about-avatar-card {
-  position: relative; width: 280px;
-  padding-bottom: 24px;
-  display: flex; flex-direction: column; align-items: center;
-}
-@media (max-width: 480px) {
-  .about-avatar-card { width: 240px; }
+.ab-card-social:hover {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-10);
+  color: var(--accent-primary-h);
+  transform: translateY(-2px);
 }
 
-.about-avatar-ring {
-  position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
-  width: 200px; height: 200px; border-radius: 50%;
-  border: 1px solid var(--accent-primary-20);
-  background: radial-gradient(circle, var(--accent-primary-10) 0%, transparent 65%);
-  animation: about-ring-pulse 4s ease-in-out infinite;
-}
-@media (max-width: 480px) {
-  .about-avatar-ring { width: 170px; height: 170px; }
-}
-@keyframes about-ring-pulse {
-  0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.6; }
-  50% { transform: translateX(-50%) scale(1.05); opacity: 1; }
-}
-
-.about-avatar {
-  position: relative;
-  width: 160px; height: 160px; border-radius: 50%;
-  border: 3px solid var(--border-default);
-  background: linear-gradient(135deg, var(--accent-primary-20), var(--accent-cyan-15));
-  display: flex; align-items: center; justify-content: center;
-  overflow: hidden;
-  box-shadow: var(--shadow-lg), 0 0 0 6px var(--bg-page); z-index: 1;
-}
-@media (max-width: 480px) {
-  .about-avatar { width: 136px; height: 136px; }
-}
-.about-avatar-initials {
-  font-size: 44px; font-weight: 800; letter-spacing: -0.04em;
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-}
-
-.about-avatar-info {
-  position: relative; z-index: 1;
-  margin-top: 20px;
-  background: var(--bg-card); border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl); padding: 14px 20px;
-  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  box-shadow: var(--shadow-md);
-}
-.about-avatar-name { font-size: 15px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
-.about-avatar-title { font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.4; }
-
-.about-avail-badge {
-  position: absolute; top: -10px; right: -10px;
-  display: flex; align-items: center; gap: 6px;
-  font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 99px;
-  box-shadow: var(--shadow-sm); z-index: 2; white-space: nowrap;
-}
-@media (max-width: 480px) {
-  .about-avail-badge { right: -4px; font-size: 10px; padding: 3px 8px; }
-}
-.about-avail-badge--on { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.25); color: #22c55e; }
-.about-avail-badge--off { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.25); color: #f59e0b; }
-.about-avail-dot {
-  width: 7px; height: 7px; border-radius: 50%; background: currentColor;
-  box-shadow: 0 0 6px currentColor; animation: pulse-dot 2s ease-in-out infinite; flex-shrink: 0;
-}
-
-/* Highlights grid */
-.about-highlights {
+/* ── Stats strip ── */
+.ab-stats-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border-default);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
 }
 @media (max-width: 640px) {
-  .about-highlights { grid-template-columns: 1fr 1fr; gap: 14px; }
+  .ab-stats-strip { grid-template-columns: repeat(2, 1fr); }
+}
+
+.ab-stat {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 4px; padding: 24px 20px;
+  background: var(--bg-card);
+  transition: background 200ms;
+}
+.ab-stat:hover { background: var(--bg-surface); }
+
+.ab-stat-val {
+  font-size: clamp(22px, 3.5vw, 32px);
+  font-weight: 800; letter-spacing: -0.04em;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ab-stat-lbl {
+  font-size: 11px; color: var(--text-faint); font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+
+/* ── Highlight cards ── */
+.ab-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+@media (max-width: 640px) {
+  .ab-highlights { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 400px) {
-  .about-highlights { grid-template-columns: 1fr; }
+  .ab-highlights { grid-template-columns: 1fr; }
+}
+
+.ab-hcard {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  display: flex; align-items: flex-start; gap: 14px;
+  transition: border-color 200ms, box-shadow 200ms;
+  cursor: default;
+}
+
+.ab-hcard-icon {
+  width: 42px; height: 42px; flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  transition: background 200ms, border-color 200ms;
+}
+.ab-hcard-title {
+  font-size: 14px; font-weight: 600; color: var(--text-primary);
+  margin: 0 0 4px; letter-spacing: -0.01em;
+}
+.ab-hcard-desc {
+  font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.6;
 }
 `;
 
+// ── Icons ──────────────────────────────────────────────────────
+function PinIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  );
+}
+function MailIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+      <polyline points="22,6 12,13 2,6" />
+    </svg>
+  );
+}
+function ClockIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </svg>
+  );
+}
+function CircleIcon({ active }: { active: boolean }) {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={active ? "#22c55e" : "#f59e0b"}
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <circle
+        cx="12"
+        cy="12"
+        r="4"
+        fill={active ? "#22c55e" : "#f59e0b"}
+        stroke="none"
+      />
+    </svg>
+  );
+}
 function GithubIcon() {
   return (
     <svg
-      width="16"
-      height="16"
+      width="15"
+      height="15"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -526,8 +833,8 @@ function GithubIcon() {
 function LinkedinIcon() {
   return (
     <svg
-      width="16"
-      height="16"
+      width="15"
+      height="15"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -557,7 +864,7 @@ function TwitterIcon() {
     </svg>
   );
 }
-function MailIcon() {
+function GlobeIcon() {
   return (
     <svg
       width="15"
@@ -569,25 +876,27 @@ function MailIcon() {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-      <polyline points="22,6 12,13 2,6" />
+      <circle cx="12" cy="12" r="10" />
+      <line x1="2" y1="12" x2="22" y2="12" />
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
     </svg>
   );
 }
-function PinIcon() {
+function DownloadIcon() {
   return (
     <svg
-      width="12"
-      height="12"
+      width="13"
+      height="13"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="2.2"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-      <circle cx="12" cy="10" r="3" />
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
     </svg>
   );
 }

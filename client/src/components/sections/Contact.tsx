@@ -315,7 +315,6 @@ export default function Contact() {
 // ─── CSS ────────────────────────────────────────────────────────
 const CSS = `
 .contact-section {
-  background: var(--bg-card);
   margin: 0 auto;
 }
 

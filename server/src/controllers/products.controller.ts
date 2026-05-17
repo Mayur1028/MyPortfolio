@@ -2,17 +2,12 @@
 
 import { Request, Response } from "express";
 import prisma from "../lib/prisma";
+import { broadcast, productHtml } from "../lib/mailer";
 
 // ─────────────────────────────────────────────────────────────────
 // helpers
 // ─────────────────────────────────────────────────────────────────
 
-/** Coerce any incoming value to a clean string[]. Handles:
- *  - native JS arrays (from Prisma TEXT[])
- *  - JSON strings   (e.g. '["a","b"]')
- *  - comma strings  (e.g. "a,b,c")
- *  - undefined / null → []
- */
 function toStringArray(val: unknown): string[] {
   if (Array.isArray(val)) return val.map(String).filter(Boolean);
   if (typeof val === "string" && val.trim()) {
@@ -29,9 +24,15 @@ function toStringArray(val: unknown): string[] {
   return [];
 }
 
-/** Normalize a Prisma Product record before sending to the client.
- *  Guarantees all array/string fields are safe, never null/undefined.
- */
+// Strips any owner/host prefix from a GitHub repo field.
+// "Mayur1028/finxl_wms"       → "finxl_wms"
+// "github.com/Mayur1028/repo" → "repo"
+// "finxl_wms"                 → "finxl_wms"  (unchanged)
+function sanitizeGithubRepo(raw: string): string {
+  const parts = raw.trim().split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? raw.trim();
+}
+
 function serialize(p: Record<string, unknown>) {
   return {
     ...p,
@@ -42,8 +43,10 @@ function serialize(p: Record<string, unknown>) {
     licenseType:
       typeof p.licenseType === "string" ? p.licenseType : "Commercial",
     badge: p.badge ?? null,
+    videoUrl: p.videoUrl ?? null,
     demoUrl: p.demoUrl ?? null,
     docsUrl: p.docsUrl ?? null,
+    githubRepo: p.githubRepo ?? null,
     version: p.version ?? null,
     lastUpdated: p.lastUpdated ?? null,
     rating: Number(p.rating) || 0,
@@ -60,7 +63,6 @@ function serialize(p: Record<string, unknown>) {
   };
 }
 
-/** Parse and validate the request body for create/update operations. */
 function parseBody(body: Record<string, unknown>) {
   const out: Record<string, unknown> = {};
 
@@ -74,14 +76,26 @@ function parseBody(body: Record<string, unknown>) {
   if (body.price !== undefined) out.price = Number(body.price);
   if (body.originalPrice !== undefined)
     out.originalPrice = Number(body.originalPrice);
+
   if (body.badge !== undefined)
     out.badge = body.badge ? String(body.badge).trim() : null;
   if (body.demoUrl !== undefined)
     out.demoUrl = body.demoUrl ? String(body.demoUrl).trim() : null;
   if (body.docsUrl !== undefined)
     out.docsUrl = body.docsUrl ? String(body.docsUrl).trim() : null;
+  if (body.videoUrl !== undefined)
+    out.videoUrl = body.videoUrl ? String(body.videoUrl).trim() : null;
   if (body.version !== undefined)
     out.version = body.version ? String(body.version).trim() : null;
+
+  // githubRepo — strip any accidental owner/host prefix
+  // e.g. "Mayur1028/finxl_wms" → "finxl_wms"
+  if (body.githubRepo !== undefined) {
+    out.githubRepo = body.githubRepo
+      ? sanitizeGithubRepo(String(body.githubRepo))
+      : null;
+  }
+
   if (body.licenseType !== undefined)
     out.licenseType = String(body.licenseType).trim();
   if (body.rating !== undefined) out.rating = Number(body.rating);
@@ -90,11 +104,11 @@ function parseBody(body: Record<string, unknown>) {
   if (body.popular !== undefined)
     out.popular = body.popular === true || body.popular === "true";
 
-  if (body.lastUpdated !== undefined) {
+  if (body.lastUpdated !== undefined)
     out.lastUpdated = body.lastUpdated
       ? new Date(String(body.lastUpdated))
       : null;
-  }
+
   if (body.features !== undefined) out.features = toStringArray(body.features);
   if (body.techStack !== undefined)
     out.techStack = toStringArray(body.techStack);
@@ -166,7 +180,6 @@ export async function createProduct(req: Request, res: Response) {
   try {
     const body = req.body as Record<string, unknown>;
 
-    // Validate required fields
     if (!body.slug || !body.title || !body.category) {
       res.status(400).json({
         success: false,
@@ -186,6 +199,20 @@ export async function createProduct(req: Request, res: Response) {
       typeof prisma.product.create
     >[0]["data"];
     const product = await prisma.product.create({ data });
+
+    if (product.popular) {
+      broadcast(`New Product: ${product.title}`, (email) =>
+        productHtml(
+          {
+            title: product.title,
+            shortDescription: product.shortDescription,
+            slug: product.slug,
+            price: product.price,
+          },
+          email,
+        ),
+      ).catch(console.error);
+    }
 
     res.status(201).json({
       success: true,
@@ -212,8 +239,28 @@ export async function updateProduct(req: Request, res: Response) {
       return;
     }
 
+    const existing = await prisma.product.findUnique({
+      where: { id },
+      select: { popular: true },
+    });
+
     const data = parseBody(req.body as Record<string, unknown>);
     const product = await prisma.product.update({ where: { id }, data });
+
+    const justPopular = !existing?.popular && product.popular;
+    if (justPopular) {
+      broadcast(`New Product: ${product.title}`, (email) =>
+        productHtml(
+          {
+            title: product.title,
+            shortDescription: product.shortDescription,
+            slug: product.slug,
+            price: product.price,
+          },
+          email,
+        ),
+      ).catch(console.error);
+    }
 
     res.json({
       success: true,
@@ -243,7 +290,6 @@ export async function deleteProduct(req: Request, res: Response) {
       res.status(400).json({ success: false, error: "Invalid id" });
       return;
     }
-
     await prisma.product.delete({ where: { id } });
     res.json({ success: true, data: null });
   } catch (err: unknown) {

@@ -20,6 +20,8 @@ interface Project {
   description: string;
   longDescription?: string | null;
   imageUrl?: string | null;
+  previewImages?: string[]; // ← ADD
+  videoUrl?: string | null;
   category: string;
   tags: string[];
   tech: string[];
@@ -48,6 +50,11 @@ const DEMO: Project[] = [
     tech: ["Next.js", "PostgreSQL", "AWS", "Stripe", "Redis", "TypeScript"],
     liveUrl: "https://example.com",
     githubUrl: "https://github.com",
+    imageUrl:
+      "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&q=80",
+    previewImages: [
+      "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&q=80",
+    ],
   },
   {
     id: 2,
@@ -64,6 +71,11 @@ const DEMO: Project[] = [
     tech: ["React", "Node.js", "MongoDB", "Socket.io", "GraphQL"],
     liveUrl: "https://example.com",
     githubUrl: null,
+    imageUrl:
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    previewImages: [
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    ],
   },
   {
     id: 3,
@@ -80,6 +92,11 @@ const DEMO: Project[] = [
     tech: ["TypeScript", "Node.js", "CLI", "Inquirer", "Chalk"],
     liveUrl: null,
     githubUrl: "https://github.com",
+    imageUrl:
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    previewImages: [
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    ],
   },
   {
     id: 4,
@@ -96,6 +113,11 @@ const DEMO: Project[] = [
     tech: ["React Native", "Expo", "Plaid", "Firebase"],
     liveUrl: "https://example.com",
     githubUrl: "https://github.com",
+    imageUrl:
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    previewImages: [
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    ],
   },
   {
     id: 5,
@@ -112,6 +134,11 @@ const DEMO: Project[] = [
     tech: ["React", "TypeScript", "Storybook", "Radix UI"],
     liveUrl: null,
     githubUrl: "https://github.com",
+    imageUrl:
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    previewImages: [
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    ],
   },
   {
     id: 6,
@@ -128,6 +155,11 @@ const DEMO: Project[] = [
     tech: ["Next.js", "Prisma", "Stripe", "NextAuth", "Tailwind"],
     liveUrl: "https://example.com",
     githubUrl: "https://github.com",
+    imageUrl:
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    previewImages: [
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+    ],
   },
 ];
 
@@ -226,8 +258,26 @@ function ProjectCard({
       {/* ── Thumbnail ── */}
       <div
         className="proj-thumb"
-        style={{ background: thumbGrad(project.category) }}
+        style={{
+          background: thumbGrad(project.category),
+          position: "relative",
+        }}
       >
+        {/* Cover image from previewImages[0] or imageUrl */}
+        {(project.previewImages?.[0] || project.imageUrl) && (
+          <img
+            src={project.previewImages?.[0] ?? project.imageUrl!}
+            alt={project.title}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              opacity: 0.4,
+            }}
+          />
+        )}
         {/* Featured badge */}
         {project.featured && (
           <span className="proj-featured-badge">
