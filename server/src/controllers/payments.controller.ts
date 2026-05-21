@@ -87,9 +87,12 @@ export async function createOrder(req: Request, res: Response) {
       },
     });
 
-    console.log(
-      `[payments] order created — DB #${order.id} / Razorpay ${rzpOrder.id}`,
-    );
+    // Avoid leaking sensitive payment identifiers in production logs.
+    if (process.env.NODE_ENV !== "production") {
+      console.log(
+        `[payments] order created — DB #${order.id} / Razorpay ${rzpOrder.id}`,
+      );
+    }
 
     // ── Respond to frontend ──────────────────────────────────────
     // Frontend uses these to open the Razorpay Checkout modal
@@ -156,7 +159,9 @@ export async function handleWebhook(req: Request, res: Response) {
     return;
   }
 
-  console.log(`[webhook] received event: ${event.event}`);
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`[webhook] received event: ${event.event}`);
+  }
 
   // ── 3. Always respond 200 quickly — Razorpay retries on non-2xx ─
   res.status(200).json({ received: true });
@@ -202,7 +207,10 @@ async function processWebhookEvent(event: RazorpayWebhookEvent) {
 
       // Idempotency guard — skip if already processed
       if (order.status === "paid") {
-        console.log(`[webhook] order #${order.id} already paid — skipping`);
+        if (process.env.NODE_ENV !== "production") {
+          console.log(`[webhook] order #${order.id} already paid — skipping`);
+        }
+
         return;
       }
 
@@ -216,7 +224,9 @@ async function processWebhookEvent(event: RazorpayWebhookEvent) {
         },
       });
 
-      console.log(`[webhook] order #${order.id} marked PAID (${payment.id})`);
+      if (process.env.NODE_ENV !== "production") {
+        console.log(`[webhook] order #${order.id} marked PAID (${payment.id})`);
+      }
 
       // ── Send receipt email ───────────────────────────────────
       try {
@@ -238,7 +248,9 @@ async function processWebhookEvent(event: RazorpayWebhookEvent) {
           data: { receiptSent: true },
         });
 
-        console.log(`[webhook] receipt sent to ${order.buyerEmail}`);
+        if (process.env.NODE_ENV !== "production") {
+          console.log(`[webhook] receipt sent to ${order.buyerEmail}`);
+        }
       } catch (err) {
         console.error(
           `[webhook] receipt email failed for order #${order.id}:`,
@@ -274,13 +286,17 @@ async function processWebhookEvent(event: RazorpayWebhookEvent) {
             data: { githubInviteSent: true },
           });
 
-          console.log(
-            `[webhook] GitHub invite sent to @${order.buyerGithub} for ${product.githubRepo}`,
-          );
+          if (process.env.NODE_ENV !== "production") {
+            console.log(
+              `[webhook] GitHub invite sent to @${order.buyerGithub} for ${product.githubRepo}`,
+            );
+          }
         } else {
-          console.log(
-            `[webhook] product #${order.productId} has no githubRepo — skipping invite`,
-          );
+          if (process.env.NODE_ENV !== "production") {
+            console.log(
+              `[webhook] product #${order.productId} has no githubRepo — skipping invite`,
+            );
+          }
         }
       } catch (err) {
         console.error(
@@ -315,7 +331,10 @@ async function processWebhookEvent(event: RazorpayWebhookEvent) {
         data: { status: "failed" },
       });
 
-      console.log(`[webhook] order marked FAILED (${payment.order_id})`);
+      if (process.env.NODE_ENV !== "production") {
+        console.log(`[webhook] order marked FAILED (${payment.order_id})`);
+      }
+
       break;
     }
 
@@ -330,14 +349,19 @@ async function processWebhookEvent(event: RazorpayWebhookEvent) {
         data: { status: "refunded" },
       });
 
-      console.log(
-        `[webhook] order marked REFUNDED (payment: ${refund.payment_id})`,
-      );
+      if (process.env.NODE_ENV !== "production") {
+        console.log(
+          `[webhook] order marked REFUNDED (payment: ${refund.payment_id})`,
+        );
+      }
+
       break;
     }
 
     default:
-      console.log(`[webhook] unhandled event type: ${event.event} — ignored`);
+      if (process.env.NODE_ENV !== "production") {
+        console.log(`[webhook] unhandled event type: ${event.event} — ignored`);
+      }
   }
 }
 

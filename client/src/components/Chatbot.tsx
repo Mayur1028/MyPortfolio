@@ -499,7 +499,8 @@ export default function Chatbot() {
   }, [profile?.name]);
 
   const data: BotData = {
-    profile,
+    profile: profile ?? undefined,
+
     projects,
     skills,
     experiences,

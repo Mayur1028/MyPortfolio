@@ -379,7 +379,7 @@ export default function Hero() {
               ) : (
                 (
                   (profile as any)?.heroBio ??
-                  profile?.bio ??
+                  (profile as any)?.bio ??
                   "Full-Stack Developer & Freelancer with 5+ years building scalable web apps, SaaS products, and everything in between."
                 ).slice(0, 180)
               )}

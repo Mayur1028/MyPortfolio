@@ -3,7 +3,7 @@
 // Mirrors BlogList.tsx structure exactly, adapted for Products.
 
 import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts";
 import type { Product } from "../types";
 

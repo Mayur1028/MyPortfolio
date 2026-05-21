@@ -139,7 +139,8 @@ function HCard({
 export default function About() {
   const { data: profile, isLoading } = useProfile();
   const { ref: secRef, inView } = useInView(0.08);
-  const { ref: cardRef, inView: cardInView } = useInView(0.1);
+  const { ref: cardRef } = useInView(0.1);
+
   const { ref: statRef, inView: statInView } = useInView(0.2);
 
   const highlights: Highlight[] = (() => {

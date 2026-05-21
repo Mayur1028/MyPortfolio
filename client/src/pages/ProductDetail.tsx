@@ -519,9 +519,12 @@ export default function ProductDetail() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [slug]);
 
+  // Production: never silently fall back to DEMO data when liveProduct fails.
+  // Demo fallback is only for development/preview environments.
   const product: Product | null =
     liveProduct ??
-    (isError || (!isLoading && !liveProduct)
+    (import.meta.env.MODE !== "production" &&
+    (isError || (!isLoading && !liveProduct))
       ? (DEMO.find((p) => p.slug === slug) ?? null)
       : null);
 

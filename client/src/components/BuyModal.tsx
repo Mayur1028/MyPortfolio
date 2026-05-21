@@ -357,6 +357,9 @@ function PaymentForm({
         // Note: payment.captured webhook also fires — that's what marks the DB paid.
         // This handler just advances the UI to the success screen.
         handler: (_response: RazorpaySuccessResponse) => {
+          // Razorpay can sometimes call the handler more than once.
+          // Guard against double-advancing the UI.
+          if (dismissedRef.current) return;
           onSuccess();
         },
 
@@ -747,6 +750,7 @@ function SuccessScreen({
 // ─────────────────────────────────────────────────────────────────
 export default function BuyModal({ product, onClose }: BuyModalProps) {
   const [step, setStep] = useState<"info" | "payment" | "success">("info");
+
   const [buyerInfo, setBuyerInfo] = useState<BuyerInfo>({
     name: "",
     email: "",

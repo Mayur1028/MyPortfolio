@@ -1,10 +1,9 @@
-# Product Details Page Fix
+# TODO (Production domain + readiness)
 
-- [ ] 1. Create TODO.md with implementation steps ✅
-- [ ] 2. Patch ProductDetail.tsx rendering logic
-  - Fix broken fallback condition
-  - Add array safeguards (features??[], techStack??[])
-  - Add console.log debugging
-- [ ] 3. Update TODO.md (mark complete)
-- [ ] 4. Test page refresh → sections render
-- [ ] 5. attempt_completion
+- [x] Update backend CORS default origin to https://mayursdev.online
+- [ ] Update backend runtime log fallback FRONTEND value to https://mayursdev.online (if needed)
+- [x] Update frontend axios baseURL fallback to https://mayursdev.online/api
+- [x] Update frontend dev proxy target to https://mayursdev.online (note: only affects `npm run dev`)
+- [ ] Re-scan for remaining localhost / http://localhost hardcodes
+- [ ] Build frontend and run backend in production mode for smoke test
+- [ ] Verify Razorpay webhook under HTTPS (ensure webhook URL uses /api/payments/webhook)
