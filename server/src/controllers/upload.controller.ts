@@ -11,10 +11,12 @@ export async function uploadAvatar(req: Request, res: Response) {
       return;
     }
 
+    // CloudinaryStorage sets .path = secure_url
     const fileUrl = (req.file as any).path; // Cloudinary URL
 
     // Delete old avatar from Cloudinary if it exists
     const profile = await prisma.profile.findFirst({ orderBy: { id: "asc" } });
+
     if (profile?.avatarUrl) {
       const oldPublicId = extractPublicId(profile.avatarUrl, "image");
       if (oldPublicId) {
@@ -72,7 +74,18 @@ export async function uploadResume(req: Request, res: Response) {
       }
     }
 
-    await prisma.profile.updateMany({ data: { resumeUrl: fileUrl } });
+    // Single profile update (avoids overwriting multiple rows)
+    // If no profile exists yet, return a clear 404.
+    if (!profile) {
+      res.status(404).json({ success: false, error: "Profile not found" });
+      return;
+    }
+
+    await prisma.profile.update({
+      where: { id: profile.id },
+      data: { resumeUrl: fileUrl },
+    });
+
     res.json({ success: true, data: { url: fileUrl } });
   } catch (err) {
     console.error("[upload/resume]", err);
@@ -102,6 +115,8 @@ export async function viewResume(req: Request, res: Response) {
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
     res.setHeader("Content-Length", response.data.byteLength);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "no-store");
     res.send(Buffer.from(response.data));
   } catch (err) {
     console.error("[upload/resume/view]", err);

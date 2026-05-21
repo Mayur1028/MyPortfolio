@@ -4,7 +4,7 @@ import prisma from "../lib/prisma";
 
 // ── GET /api/education ────────────────────────────────────────────────────────
 // Public — used by Education section on portfolio
-export async function getEducation(req: Request, res: Response) {
+export async function getEducation(_req: Request, res: Response) {
   try {
     const education = await prisma.education.findMany({
       orderBy: { order: "asc" },
@@ -169,7 +169,7 @@ export async function reorderEducation(req: Request, res: Response) {
 // CERTIFICATIONS
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function getCertifications(req: Request, res: Response) {
+export async function getCertifications(_req: Request, res: Response) {
   try {
     const certs = await prisma.certification.findMany({
       orderBy: { order: "asc" },

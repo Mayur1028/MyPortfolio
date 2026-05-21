@@ -369,7 +369,7 @@ async function processWebhookEvent(event: RazorpayWebhookEvent) {
 // GET /api/payments/orders   (admin only)
 // ─────────────────────────────────────────────────────────────────
 
-export async function getOrders(req: Request, res: Response) {
+export async function getOrders(_req: Request, res: Response) {
   try {
     const orders = await prisma.order.findMany({
       orderBy: { createdAt: "desc" },

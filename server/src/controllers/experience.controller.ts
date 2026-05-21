@@ -3,7 +3,7 @@ import { Request, Response } from "express";
 import prisma from "../lib/prisma";
 
 // ── GET all ───────────────────────────────────────────────────────────────────
-export async function getExperiences(req: Request, res: Response) {
+export async function getExperiences(_req: Request, res: Response) {
   try {
     const experiences = await prisma.experience.findMany({
       orderBy: { order: "asc" },
@@ -18,8 +18,8 @@ export async function getExperiences(req: Request, res: Response) {
 // ── GET single ────────────────────────────────────────────────────────────────
 export async function getExperience(req: Request, res: Response) {
   try {
-        const idParam = req.params.id;
-        const id = parseInt(Array.isArray(idParam) ? idParam[0] : idParam);
+    const idParam = req.params.id;
+    const id = parseInt(Array.isArray(idParam) ? idParam[0] : idParam);
     const exp = await prisma.experience.findUnique({ where: { id } });
     if (!exp) {
       res.status(404).json({ success: false, error: "Not found" });

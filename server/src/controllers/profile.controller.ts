@@ -28,7 +28,7 @@ const DEFAULT_HIGHLIGHTS = JSON.stringify([
 
 // ── GET /api/profile ──────────────────────────────────────────────
 // Public — used by Hero, About, Footer, Chatbot
-export async function getProfile(req: Request, res: Response) {
+export async function getProfile(_req: Request, res: Response) {
   try {
     let profile = await prisma.profile.findFirst({ orderBy: { id: "asc" } });
 

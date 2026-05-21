@@ -30,7 +30,7 @@ async function nextColorKey(): Promise<string> {
 
 // ── Categories ────────────────────────────────────────────────────────────────
 
-export async function getCategories(req: Request, res: Response) {
+export async function getCategories(_req: Request, res: Response) {
   try {
     const categories = await prisma.skillCategory.findMany({
       orderBy: { order: "asc" },
@@ -189,9 +189,9 @@ export async function updateSkill(req: Request, res: Response) {
   }
 }
 
-export async function deleteSkill(req: Request, res: Response) {
+export async function deleteSkill(_req: Request, res: Response) {
   try {
-    const idParam = req.params.id;
+    const idParam = _req.params.id;
     const id = parseInt(Array.isArray(idParam) ? idParam[0] : idParam);
     await prisma.skill.delete({ where: { id } });
     res.json({ success: true, data: null });
@@ -206,7 +206,7 @@ export async function deleteSkill(req: Request, res: Response) {
 // Instead we use a dedicated "unassigned" singleton category with title="__pool__".
 // The frontend filters it out of the display.
 
-export async function getUnassignedPool(req: Request, res: Response) {
+export async function getUnassignedPool(_req: Request, res: Response) {
   try {
     const pool = await getOrCreatePool();
     const skills = await prisma.skill.findMany({
@@ -295,7 +295,7 @@ export async function unassignSkill(req: Request, res: Response) {
 
 // ── Tech Badges ───────────────────────────────────────────────────────────────
 
-export async function getTechBadges(req: Request, res: Response) {
+export async function getTechBadges(_req: Request, res: Response) {
   try {
     const badges = await prisma.techBadge.findMany({
       orderBy: { order: "asc" },

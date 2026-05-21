@@ -2,6 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "CommonJS",
+
     "lib": ["ES2022"],
     "types": ["node"],
 
@@ -16,16 +17,15 @@
     "resolveJsonModule": true,
     "moduleResolution": "node",
 
-    "baseUrl": ".",
+    "baseUrl": "./",
+
     "paths": {
       "@/*": ["./src/*"]
     },
 
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-
-    "ignoreDeprecations": true
+    "noFallthroughCasesInSwitch": true
   },
 
   "include": ["src/**/*", "prisma/**/*"],
