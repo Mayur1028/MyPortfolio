@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useProduct } from "../hooks/useProducts";
 import type { Product } from "../types/index";
 import BuyModal from "../components/BuyModal";
+import { setSeo } from "../utils/seo";
 
 // ─────────────────────────────────────────────────────────────────
 // DEMO fallback
@@ -532,6 +533,17 @@ export default function ProductDetail() {
 
   if (loading) return <LoadingScreen />;
   if (!product) return <NotFound slug={slug} />;
+
+  useEffect(() => {
+    const seoPreviewImages = safeArr(product.previewImages);
+    setSeo({
+      title: `${product.title} | MayursDev`,
+      description: product.shortDescription ?? undefined,
+      image: seoPreviewImages[0] ?? undefined,
+      url: window.location.href,
+      type: "product",
+    });
+  }, [product.id, product.title, product.shortDescription]);
 
   const cc = CAT_COLOR[product.category] ?? "#818cf8";
   const gradient = CAT_GRADIENT[product.category] ?? CAT_GRADIENT["SaaS"];

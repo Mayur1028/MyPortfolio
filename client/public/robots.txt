@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Disallow admin UI routes (client-side routes)
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://mayursdev.online/sitemap.xml
+
+

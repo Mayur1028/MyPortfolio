@@ -5,6 +5,8 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts";
+import { setSeo } from "../utils/seo";
+
 import type { Product } from "../types";
 
 // ─── Category config ────────────────────────────────────────────
@@ -558,7 +560,19 @@ function CardSkeleton() {
 
 // ─── Main export ────────────────────────────────────────────────
 export default function StoreList() {
+  useEffect(() => {
+    setSeo({
+      title: "Store | MayursDev",
+      description:
+        "Templates, source code, and SaaS starter kits — curated for fast development.",
+      type: "website",
+      url: window.location.href,
+      image: "https://mayursdev.online/social-preview.jpg",
+    });
+  }, []);
+
   const [activeCategory, setActiveCategory] = useState("All");
+
   const [search, setSearch] = useState("");
   const { ref: gridRef, inView: gridInView } = useInView(0.02);
   const navigate = useNavigate();

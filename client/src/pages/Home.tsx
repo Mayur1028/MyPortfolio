@@ -9,6 +9,9 @@ import StoreSection from "../components/sections/Store";
 import BlogSection from "../components/sections/Blog";
 import ContactSection from "../components/sections/Contact";
 
+import { useEffect } from "react";
+import { setSeo } from "../utils/seo";
+
 export default function Home() {
   const { data: profile } = useProfile();
 
@@ -36,9 +39,21 @@ export default function Home() {
   }
   // else both visible: defaults above are correct
 
+  useEffect(() => {
+    setSeo({
+      title: "MayursDev | Software Developer",
+      description:
+        "Software developer portfolio — projects, tutorials, and insights.",
+      type: "website",
+      url: window.location.href,
+      image: "https://mayursdev.online/social-preview.jpg",
+    });
+  }, []);
+
   return (
     <>
       <Hero />
+
       <About />
       <SkillsSection />
       <ExperienceSection />

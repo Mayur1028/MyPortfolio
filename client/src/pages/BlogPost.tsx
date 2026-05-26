@@ -5,6 +5,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { setSeo } from "../utils/seo";
+
 import { useBlogPost, useLikeBlogPost } from "../hooks/useBlog";
 import { useSubscribe } from "../hooks/useSubscribe";
 
@@ -602,6 +604,16 @@ export default function BlogPost() {
   };
 
   const wordCount = displayPost.content.trim().split(/\s+/).length;
+
+  useEffect(() => {
+    setSeo({
+      title: `${displayPost.title} | MayursDev`,
+      description: displayPost.excerpt,
+      image: displayPost.coverImage ?? undefined,
+      url: window.location.href,
+      type: "article",
+    });
+  }, [displayPost.id]);
 
   if (isLoading) {
     return (

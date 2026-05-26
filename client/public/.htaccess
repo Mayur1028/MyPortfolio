@@ -1,0 +1,3 @@
+# Optional: if deployed behind Apache, block admin + API crawling.
+# For Express/Node hosting, use the server-side robots middleware instead.
+

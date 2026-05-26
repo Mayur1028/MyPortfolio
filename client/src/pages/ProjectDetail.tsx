@@ -2,6 +2,8 @@
 import { useParams, Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { projectsApi } from "../services/api";
+import { setSeo } from "../utils/seo";
+
 import type { Project } from "../types";
 import { useProjects } from "../hooks/useProjects";
 
@@ -528,6 +530,18 @@ export default function ProjectDetail() {
   }, [slug]);
 
   const cc = CAT_COLORS[project?.category ?? "SaaS"] ?? "#818cf8";
+
+  useEffect(() => {
+    if (!project) return;
+
+    setSeo({
+      title: `${project.title} | MayursDev`,
+      description: project.description ?? project.longDescription ?? undefined,
+      image: project.previewImages?.[0] ?? project.imageUrl ?? undefined,
+      url: window.location.href,
+      type: "article",
+    });
+  }, [project?.slug, project?.title]);
 
   // Loading state
   if (project === undefined) {

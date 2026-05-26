@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useBlogs } from "../hooks/useBlog";
 import type { BlogPost } from "../types";
+import { setSeo } from "../utils/seo";
 
 // ─── Category config ────────────────────────────────────────────
 const CATEGORIES = [
@@ -278,12 +279,23 @@ function CardSkeleton() {
 
 // ─── Main export ────────────────────────────────────────────────
 export default function BlogList() {
+  const { data: allPosts = [], isLoading, isError } = useBlogs();
+
+  useEffect(() => {
+    const description =
+      "Read the latest tutorials and insights on software development.";
+    setSeo({
+      title: "Blog | MayursDev",
+      description,
+      url: window.location.href,
+      type: "website",
+    });
+  }, []);
+
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
   const { ref: gridRef, inView: gridInView } = useInView(0.02);
   const navigate = useNavigate();
-
-  const { data: allPosts = [], isLoading, isError } = useBlogs();
 
   const filtered = allPosts.filter((p) => {
     const matchesCat =
