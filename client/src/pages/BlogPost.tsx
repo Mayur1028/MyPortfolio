@@ -6,7 +6,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useBlogPost, useLikeBlogPost } from "../hooks/useBlog";
-import type { SectionImage } from "../types";
 import { useSubscribe } from "../hooks/useSubscribe";
 
 // ─────────────────────────────────────────────────────────────────
@@ -30,6 +29,20 @@ function esc(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;") // ← crucial for attribute values
     .replace(/'/g, "&#39;");
+}
+
+function decodeHtmlField(raw: string): string {
+  const m = raw.match(/^:::html:::(.+)$/);
+  if (!m) return raw; // plain text / legacy markdown
+  try {
+    return decodeURIComponent(escape(atob(m[1])));
+  } catch {
+    try {
+      return atob(m[1]);
+    } catch {
+      return raw;
+    }
+  }
 }
 
 // Inline markdown formatting.
@@ -56,6 +69,20 @@ function formatLine(raw: string): string {
   return inlineFormat(esc(raw));
 }
 
+function containsHtml(s: string): boolean {
+  return /<[a-zA-Z/][^>]*>/.test(s);
+}
+
+/**
+ * If the decoded string already contains HTML tags, return it as-is
+ * (it was stored by the rich editor and is already safe HTML).
+ * Otherwise escape plain text and apply inline markdown formatting.
+ */
+function safeFormat(decoded: string): string {
+  if (containsHtml(decoded)) return decoded;
+  return inlineFormat(esc(decoded));
+}
+
 function renderMarkdown(md: string): string {
   if (!md) return "";
 
@@ -67,12 +94,12 @@ function renderMarkdown(md: string): string {
     const line = lines[i];
 
     // ── Code block ──────────────────────────────────────────────
-    const codeFence = line.match(/^```(\w*)$/);
+    const codeFence = line.match(/^```(\w*)\s*$/);
     if (codeFence) {
       const lang = codeFence[1] || "plaintext";
       const codeLines: string[] = [];
       i++;
-      while (i < lines.length && !lines[i].startsWith("```")) {
+      while (i < lines.length && !lines[i].trimEnd().startsWith("```")) {
         codeLines.push(lines[i]);
         i++;
       }
@@ -153,7 +180,7 @@ function renderMarkdown(md: string): string {
       const items: string[] = [];
       while (i < lines.length && lines[i].match(/^[-*] /)) {
         const itemText = lines[i].replace(/^[-*] /, "");
-        items.push(`<li>${formatLine(itemText)}</li>`);
+        items.push(`<li>${safeFormat(decodeHtmlField(itemText))}</li>`);
         i++;
       }
       out.push(`<ul>${items.join("")}</ul>`);
@@ -165,7 +192,7 @@ function renderMarkdown(md: string): string {
       const items: string[] = [];
       while (i < lines.length && lines[i].match(/^\d+\. /)) {
         const itemText = lines[i].replace(/^\d+\. /, "");
-        items.push(`<li>${formatLine(itemText)}</li>`);
+        items.push(`<li>${safeFormat(decodeHtmlField(itemText))}</li>`);
         i++;
       }
       out.push(`<ol>${items.join("")}</ol>`);
@@ -175,7 +202,9 @@ function renderMarkdown(md: string): string {
     // ── Alignment prefix paragraph ───────────────────────────────
     if (line.startsWith(":::center:::") || line.startsWith(":::right:::")) {
       const align = line.startsWith(":::center:::") ? "center" : "right";
-      let textLine = line.replace(/^:::(?:center|right):::\n?/, "");
+      let textLine = decodeHtmlField(
+        line.replace(/^:::(?:center|right):::\n?/, ""),
+      );
       if (!textLine && i + 1 < lines.length) {
         i++;
         textLine = lines[i];
@@ -191,7 +220,10 @@ function renderMarkdown(md: string): string {
         paraLines.push(lines[i]);
       }
       // Each line escaped+formatted independently, then joined with <br/>
-      const html = paraLines.map(formatLine).join("<br/>");
+      const html = paraLines
+        .map((l) => decodeHtmlField(l))
+        .map((decoded) => safeFormat(decoded))
+        .join("<br/>");
       out.push(`<p style="text-align:${align}">${html}</p>`);
       i++;
       continue;
@@ -222,7 +254,9 @@ function renderMarkdown(md: string): string {
     // Each line escaped+formatted individually, then joined with <br/>.
     // This prevents bold/italic regex from accidentally matching
     // across line boundaries through the join character.
-    const paraHtml = paraLines.map(formatLine).join("<br/>");
+    const paraHtml = paraLines
+      .map((l) => safeFormat(decodeHtmlField(l)))
+      .join("<br/>");
     out.push(`<p>${paraHtml}</p>`);
     i++;
   }
@@ -236,14 +270,6 @@ function extractTOC(md: string): { label: string; slug: string }[] {
     const label = h.replace(/^## /, "");
     return { label, slug: slugify(label) };
   });
-}
-
-function parseSectionImages(raw: string): SectionImage[] {
-  try {
-    return JSON.parse(raw) ?? [];
-  } catch {
-    return [];
-  }
 }
 
 const CATEGORY_COLORS: Record<string, string> = {

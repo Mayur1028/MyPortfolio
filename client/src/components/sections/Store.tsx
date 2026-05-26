@@ -25,6 +25,7 @@ const DEMO: Product[] = [
       "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80",
     ],
     videoUrl: null,
+    githubRepo: null,
     features: [
       "Next.js 15 + TypeScript",
       "Stripe Integration",
@@ -71,6 +72,7 @@ const DEMO: Product[] = [
       "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80",
     ],
     videoUrl: null,
+    githubRepo: null,
     demoUrl: null,
     docsUrl: null,
     version: null,
@@ -108,6 +110,7 @@ const DEMO: Product[] = [
       "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80",
     ],
     videoUrl: null,
+    githubRepo: null,
     demoUrl: null,
     docsUrl: null,
     version: null,

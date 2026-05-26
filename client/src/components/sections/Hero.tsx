@@ -106,6 +106,113 @@ function ParticleCanvas() {
   );
 }
 
+// ── Floating decorative icons ──────────────────────────────────────────────
+const FLOAT_ICONS = [
+  {
+    id: "code",
+    x: "8%",
+    y: "18%",
+    delay: "0s",
+    dur: "6s",
+    size: 38,
+    opacity: 0.13,
+    content: "</>",
+  },
+  {
+    id: "rocket",
+    x: "88%",
+    y: "12%",
+    delay: "1.2s",
+    dur: "7s",
+    size: 34,
+    opacity: 0.12,
+    content: "🚀",
+  },
+  {
+    id: "gear",
+    x: "5%",
+    y: "72%",
+    delay: "2.1s",
+    dur: "8s",
+    size: 32,
+    opacity: 0.11,
+    content: "⚙️",
+  },
+  {
+    id: "lambda",
+    x: "92%",
+    y: "65%",
+    delay: "0.8s",
+    dur: "6.5s",
+    size: 36,
+    opacity: 0.13,
+    content: "λ",
+  },
+  {
+    id: "branch",
+    x: "78%",
+    y: "82%",
+    delay: "1.7s",
+    dur: "7.5s",
+    size: 30,
+    opacity: 0.1,
+    content: "⎇",
+  },
+  {
+    id: "stack",
+    x: "18%",
+    y: "88%",
+    delay: "3s",
+    dur: "6.2s",
+    size: 28,
+    opacity: 0.1,
+    content: "{}",
+  },
+  {
+    id: "terminal",
+    x: "55%",
+    y: "6%",
+    delay: "0.4s",
+    dur: "7.8s",
+    size: 30,
+    opacity: 0.09,
+    content: "~$",
+  },
+  {
+    id: "node",
+    x: "38%",
+    y: "92%",
+    delay: "2.5s",
+    dur: "6.8s",
+    size: 26,
+    opacity: 0.09,
+    content: "⬡",
+  },
+];
+
+function FloatingIcons() {
+  return (
+    <>
+      {FLOAT_ICONS.map((icon) => (
+        <div
+          key={icon.id}
+          className="hero-float-icon"
+          style={{
+            left: icon.x,
+            top: icon.y,
+            fontSize: icon.size,
+            opacity: icon.opacity,
+            animationDuration: icon.dur,
+            animationDelay: icon.delay,
+          }}
+        >
+          {icon.content}
+        </div>
+      ))}
+    </>
+  );
+}
+
 function TechPill({
   label,
   delay,
@@ -131,6 +238,7 @@ function TechPill({
   );
 }
 
+// ── Fixed SocialLink: mailto uses _self, external links use _blank ──────────
 function SocialLink({
   href,
   label,
@@ -240,25 +348,37 @@ export default function Hero() {
     },
   ];
 
+  // ── Fixed: ensure LinkedIn/GitHub/Twitter URLs have https:// prefix ──────
+  const ensureHttps = (url: string | undefined, fallback: string) => {
+    if (!url) return fallback;
+    return url.startsWith("http") ? url : `https://${url}`;
+  };
+
   const socials = [
     {
       label: "GitHub",
-      href: profile?.githubUrl ?? "https://github.com",
+      href: ensureHttps(profile?.githubUrl ?? undefined, "https://github.com"),
       icon: <GithubIcon />,
     },
     {
       label: "LinkedIn",
-      href: profile?.linkedinUrl ?? "https://linkedin.com",
+      href: ensureHttps(
+        profile?.linkedinUrl ?? undefined,
+        "https://linkedin.com",
+      ),
       icon: <LinkedinIcon />,
     },
     {
       label: "Twitter",
-      href: profile?.twitterUrl ?? "https://twitter.com",
+      href: ensureHttps(
+        profile?.twitterUrl ?? undefined,
+        "https://twitter.com",
+      ),
       icon: <TwitterIcon />,
     },
     {
       label: "Email",
-      href: `mailto:${profile?.email ?? "hello@example.com"}`,
+      href: `https://mail.google.com/mail/?view=cm&to=${profile?.email ?? "hello@example.com"}`,
       icon: <MailIcon />,
     },
   ];
@@ -268,6 +388,7 @@ export default function Hero() {
       <style>{HERO_CSS}</style>
       <section id="hero" className="hero-section hero-glow bg-grid">
         <ParticleCanvas />
+        <FloatingIcons />
         <div className="hero-spotlight" />
 
         <div className="hero-inner">
@@ -598,6 +719,28 @@ function formatName(name: string) {
 }
 
 const HERO_CSS = `
+/* ── Floating decorative icons ─────────────────────────────────────────── */
+.hero-float-icon {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  color: var(--accent-primary, #6366f1);
+  line-height: 1;
+  user-select: none;
+  animation: hero-float-drift linear infinite;
+  filter: blur(0.3px);
+}
+@keyframes hero-float-drift {
+  0%   { transform: translateY(0px) rotate(-4deg); }
+  25%  { transform: translateY(-14px) rotate(2deg); }
+  50%  { transform: translateY(-6px) rotate(-2deg); }
+  75%  { transform: translateY(-18px) rotate(3deg); }
+  100% { transform: translateY(0px) rotate(-4deg); }
+}
+
+/* ── Base section ──────────────────────────────────────────────────────── */
 .hero-section {
   position: relative;
   min-height: calc(100vh - var(--nav-height));
@@ -616,7 +759,7 @@ const HERO_CSS = `
   pointer-events: none; z-index: 0;
 }
 
-/* Layout */
+/* ── Layout ────────────────────────────────────────────────────────────── */
 .hero-inner {
   position: relative; z-index: 1;
   width: 100%; max-width: 1200px; margin: 0 auto;
@@ -637,7 +780,7 @@ const HERO_CSS = `
   .hero-available { margin: 0 auto; }
 }
 
-/* Left */
+/* ── Left ──────────────────────────────────────────────────────────────── */
 .hero-left { display: flex; flex-direction: column; gap: 20px; }
 
 .hero-available {
@@ -652,6 +795,10 @@ const HERO_CSS = `
   animation: pulse-dot 2s ease-in-out infinite; flex-shrink: 0;
 }
 .hero-dot--busy { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.7); }
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 4px rgba(34,197,94,0.5); }
+  50% { box-shadow: 0 0 12px rgba(34,197,94,0.9); }
+}
 
 .hero-headline {
   font-size: clamp(2.4rem, 5.5vw, 4.6rem);
@@ -725,19 +872,15 @@ const HERO_CSS = `
 .hero-social-divider { width: 1px; height: 20px; background: var(--border-default); display: inline-block; }
 .hero-location { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-muted); }
 
-/* Right column */
+/* ── Right column ──────────────────────────────────────────────────────── */
 .hero-right { display: flex; flex-direction: column; align-items: center; gap: 28px; }
 
 .hero-avatar-wrap {
   position: relative;
   width: 240px; height: 240px; flex-shrink: 0;
 }
-@media (max-width: 768px) {
-  .hero-avatar-wrap { width: 200px; height: 200px; }
-}
-@media (max-width: 480px) {
-  .hero-avatar-wrap { width: 170px; height: 170px; }
-}
+@media (max-width: 768px) { .hero-avatar-wrap { width: 200px; height: 200px; } }
+@media (max-width: 480px) { .hero-avatar-wrap { width: 170px; height: 170px; } }
 
 .hero-avatar-ring { position: absolute; inset: -10px; animation: spin 10s linear infinite; }
 .hero-ring-svg { width: 100%; height: 100%; }
@@ -776,9 +919,7 @@ const HERO_CSS = `
   padding: 7px 12px;
   animation: float-badge 3s ease-in-out infinite;
 }
-@media (max-width: 480px) {
-  .hero-badge { padding: 5px 10px; }
-}
+@media (max-width: 480px) { .hero-badge { padding: 5px 10px; } }
 .hero-badge--exp { top: 10px; right: -16px; animation-delay: 0s; }
 .hero-badge--proj { bottom: 20px; left: -20px; animation-delay: 1.5s; }
 @media (max-width: 480px) {
@@ -793,7 +934,7 @@ const HERO_CSS = `
 }
 .hero-badge-lbl { font-size: 10px; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
 
-/* Stats */
+/* ── Stats ─────────────────────────────────────────────────────────────── */
 .hero-stats {
   display: grid; grid-template-columns: repeat(2, 1fr);
   gap: 10px; width: 100%; max-width: 320px;
@@ -801,9 +942,7 @@ const HERO_CSS = `
 @media (max-width: 768px) {
   .hero-stats { grid-template-columns: repeat(4, 1fr); max-width: 100%; gap: 8px; }
 }
-@media (max-width: 480px) {
-  .hero-stats { grid-template-columns: repeat(2, 1fr); }
-}
+@media (max-width: 480px) { .hero-stats { grid-template-columns: repeat(2, 1fr); } }
 .hero-stat {
   background: var(--bg-card); border: 1px solid var(--border-default);
   border-radius: var(--radius-lg); padding: 14px 16px;
@@ -819,7 +958,7 @@ const HERO_CSS = `
 }
 .hero-stat-label { font-size: 11px; color: var(--text-muted); font-weight: 500; }
 
-/* Scroll hint */
+/* ── Scroll hint ───────────────────────────────────────────────────────── */
 .hero-scroll-hint {
   position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 1;
@@ -833,6 +972,7 @@ const HERO_CSS = `
 @keyframes scroll-pulse { 0%, 100% { opacity: 0.4; transform: scaleY(1); } 50% { opacity: 1; transform: scaleY(1.15); } }
 .hero-scroll-text { font-size: 10px; color: var(--text-faint); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500; }
 
+/* ── Skeleton ──────────────────────────────────────────────────────────── */
 .hero-skeleton {
   display: inline-block; border-radius: var(--radius-sm);
   background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-surface) 50%, var(--bg-elevated) 75%);
@@ -842,6 +982,7 @@ const HERO_CSS = `
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 `;
 
+// ── Icons ──────────────────────────────────────────────────────────────────
 function GithubIcon() {
   return (
     <svg

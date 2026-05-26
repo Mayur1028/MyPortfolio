@@ -78,13 +78,17 @@ export default function Contact() {
       href: `mailto:${profile?.email ?? "hello@johndoe.dev"}`,
       color: "var(--accent-primary)",
     },
-    {
-      icon: <PhoneIcon />,
-      label: "Phone",
-      value: profile?.phone ?? "+1 (555) 123-4567",
-      href: `tel:${profile?.phone ?? ""}`,
-      color: "#06b6d4",
-    },
+    ...(profile?.phone
+      ? [
+          {
+            icon: <PhoneIcon />,
+            label: "Phone",
+            value: profile.phone,
+            href: `tel:${profile.phone}`,
+            color: "#06b6d4",
+          },
+        ]
+      : []),
     {
       icon: <MapPinIcon />,
       label: "Location",
