@@ -96,7 +96,7 @@ export async function uploadResume(req: Request, res: Response) {
 // ── GET /api/upload/resume/view ────────────────────────────────
 // Proxies the PDF from Cloudinary with correct Content-Type header
 // so browsers can render it inline instead of getting octet-stream
-export async function viewResume(req: Request, res: Response) {
+export async function viewResume(_req: Request, res: Response) {
   try {
     const profile = await prisma.profile.findFirst({ orderBy: { id: "asc" } });
 

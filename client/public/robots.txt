@@ -1,0 +1,18 @@
+# public/robots.txt
+
+# Allow all crawlers
+User-agent: *
+
+# Block admin and API routes
+Disallow: /admin/
+Disallow: /admin
+Disallow: /api/
+
+# Block any development artifacts
+Disallow: /*.json$
+
+# Allow all legitimate bots full access to public content
+Allow: /
+
+# Tell Google where your sitemap is
+Sitemap: https://mayursdev.online/sitemap.xml

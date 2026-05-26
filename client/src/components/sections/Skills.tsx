@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSkillCategories } from "../../hooks/useSkills";
 import type { CatWithSkills } from "../../hooks/useSkills";
+import type { JSX } from "react";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DEMO DATA — shown when the DB has no categories yet

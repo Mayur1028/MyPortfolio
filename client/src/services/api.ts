@@ -34,7 +34,7 @@ import type {
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:4000/api",
   headers: { "Content-Type": "application/json" },
-  timeout: 10_000,
+  timeout: 60_000,
 });
 
 // Attach JWT token to every request if it exists in localStorage

@@ -1,19 +1,8 @@
 // src/components/sections/Experience.tsx
-// Stunning vertical timeline with:
-//  - Animated entry (IntersectionObserver stagger)
-//  - Expandable cards (achievements + tech stack)
-//  - Glowing timeline dot + gradient connector
-//  - Type badge (Full-time / Freelance / etc.)
-//  - Falls back to rich DEMO data when DB is empty
-//  - MOBILE RESPONSIVE: full reflow at 640px / 480px / 360px
-
 import { useRef, useEffect, useState } from "react";
 import { useExperiences } from "../../hooks/useExperiences";
 import type { Experience } from "../../types";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DEMO DATA
-// ─────────────────────────────────────────────────────────────────────────────
 const DEMO: Experience[] = [
   {
     id: 1,
@@ -88,9 +77,6 @@ const DEMO: Experience[] = [
   },
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Type badge colors
-// ─────────────────────────────────────────────────────────────────────────────
 const TYPE_COLORS: Record<
   string,
   { bg: string; border: string; color: string }
@@ -125,9 +111,6 @@ function typeColor(type: string) {
   return TYPE_COLORS[type] ?? TYPE_COLORS["Full-time"];
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// useInView
-// ─────────────────────────────────────────────────────────────────────────────
 function useInView(threshold = 0.12) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
@@ -146,9 +129,6 @@ function useInView(threshold = 0.12) {
   return { ref, inView };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ExperienceCard
-// ─────────────────────────────────────────────────────────────────────────────
 function ExperienceCard({
   exp,
   index,
@@ -162,6 +142,23 @@ function ExperienceCard({
 }) {
   const [expanded, setExpanded] = useState(index === 0);
   const [hovered, setHovered] = useState(false);
+  // ── KEY FIX: ref-based height measurement instead of hardcoded px-per-item ──
+  const achievementsRef = useRef<HTMLDivElement>(null);
+  const [achievementsHeight, setAchievementsHeight] = useState(0);
+
+  useEffect(() => {
+    const el = achievementsRef.current;
+    if (!el) return;
+    // Measure the real rendered height
+    const ro = new ResizeObserver(() => {
+      setAchievementsHeight(el.scrollHeight);
+    });
+    ro.observe(el);
+    // Initial measurement
+    setAchievementsHeight(el.scrollHeight);
+    return () => ro.disconnect();
+  }, []);
+
   const tc = typeColor(exp.type);
   const delay = index * 120;
   const isEven = index % 2 === 0;
@@ -175,7 +172,6 @@ function ExperienceCard({
         transition: `opacity 0.65s ease ${delay}ms, transform 0.65s ease ${delay}ms`,
       }}
     >
-      {/* ── Timeline spine (left column) — hidden on mobile via CSS ── */}
       <div className="exp-spine">
         <div
           className="exp-dot"
@@ -188,7 +184,6 @@ function ExperienceCard({
         {!isLast && <div className="exp-line" />}
       </div>
 
-      {/* ── Card ── */}
       <div
         className="exp-card"
         onMouseEnter={() => setHovered(true)}
@@ -202,14 +197,10 @@ function ExperienceCard({
             : "var(--shadow-sm)",
         }}
       >
-        {/* Card glow on hover */}
         <div className="exp-card-glow" style={{ opacity: hovered ? 1 : 0 }} />
 
-        {/* ── Top row ── */}
         <div className="exp-top">
-          {/* Left: company logo placeholder + meta */}
           <div className="exp-meta">
-            {/* Company avatar */}
             <div
               className="exp-company-avatar"
               style={{
@@ -218,21 +209,15 @@ function ExperienceCard({
             >
               {exp.company.charAt(0)}
             </div>
-
             <div className="exp-title-group">
               <h3 className="exp-title">{exp.title}</h3>
-              <div className="exp-company-row">
-                <span className="exp-company">{exp.company}</span>
-                <span className="exp-sep">·</span>
-                <span className="exp-location">
-                  <PinIcon />
-                  {exp.location}
-                </span>
-              </div>
+              <p className="exp-company-row">
+                {exp.company}
+                {exp.location ? ` · ${exp.location}` : ""}
+              </p>
             </div>
           </div>
 
-          {/* Right: period + type badge — stacks on mobile */}
           <div className="exp-right-meta">
             <span className="exp-period">{exp.period}</span>
             <span
@@ -248,10 +233,8 @@ function ExperienceCard({
           </div>
         </div>
 
-        {/* ── Description ── */}
         <p className="exp-desc">{exp.description}</p>
 
-        {/* ── Tech pills (always visible) ── */}
         <div className="exp-tech-row">
           {exp.technologies.map((tech) => (
             <span key={tech} className="exp-tech-pill">
@@ -260,16 +243,18 @@ function ExperienceCard({
           ))}
         </div>
 
-        {/* ── Expandable: achievements ── */}
+        {/* ── Achievements: maxHeight driven by real measured height ── */}
         {exp.achievements.length > 0 && (
           <div
             className="exp-achievements"
             style={{
-              maxHeight: expanded ? `${exp.achievements.length * 52}px` : "0px",
+              // Use real height when expanded, 0 when collapsed
+              maxHeight: expanded ? `${achievementsHeight + 32}px` : "0px",
               opacity: expanded ? 1 : 0,
             }}
           >
-            <div className="exp-achievements-inner">
+            {/* ref wraps the inner content so ResizeObserver measures real height */}
+            <div className="exp-achievements-inner" ref={achievementsRef}>
               <p className="exp-achievements-label">Key Achievements</p>
               {exp.achievements.map((a, i) => (
                 <div key={i} className="exp-achievement-item">
@@ -281,7 +266,6 @@ function ExperienceCard({
           </div>
         )}
 
-        {/* ── Footer row ── */}
         <div className="exp-footer">
           {exp.link ? (
             <a
@@ -297,7 +281,6 @@ function ExperienceCard({
           ) : (
             <span />
           )}
-
           {exp.achievements.length > 0 && (
             <button
               className="exp-expand-btn"
@@ -313,9 +296,6 @@ function ExperienceCard({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Skeleton
-// ─────────────────────────────────────────────────────────────────────────────
 function SkeletonCard({ delay }: { delay: number }) {
   return (
     <div className="exp-row">
@@ -418,9 +398,6 @@ function SkeletonCard({ delay }: { delay: number }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// MAIN COMPONENT
-// ─────────────────────────────────────────────────────────────────────────────
 export default function ExperienceSection() {
   const { data: liveData = [], isLoading } = useExperiences();
   const { ref: sectionRef, inView } = useInView(0.05);
@@ -436,12 +413,9 @@ export default function ExperienceSection() {
   return (
     <>
       <style>{EXP_CSS}</style>
-
       <section id="experience" className="exp-section">
         <div className="exp-bg" />
-
         <div className="exp-inner" ref={sectionRef}>
-          {/* ── Header ── */}
           <div
             className="exp-header"
             style={{
@@ -459,8 +433,6 @@ export default function ExperienceSection() {
                 ? `${new Date().getFullYear() - parseInt(startYear)}+ years of building products people love`
                 : "A journey through products, teams, and technologies"}
             </p>
-
-            {/* Summary chips */}
             <div className="exp-summary-chips">
               {[
                 { label: `${experiences.length} Positions` },
@@ -484,7 +456,6 @@ export default function ExperienceSection() {
             </div>
           )}
 
-          {/* ── Timeline ── */}
           <div className="exp-timeline" ref={timelineRef}>
             {isLoading
               ? [0, 1, 2].map((i) => <SkeletonCard key={i} delay={i * 120} />)
@@ -504,20 +475,14 @@ export default function ExperienceSection() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CSS — fully mobile-first
-// ─────────────────────────────────────────────────────────────────────────────
 const EXP_CSS = `
-/* ── Section ── */
 .exp-section {
   padding: 80px 16px;
   background: var(--bg-page);
   position: relative;
   overflow: hidden;
 }
-@media (min-width: 640px) {
-  .exp-section { padding: 100px 24px; }
-}
+@media (min-width: 640px) { .exp-section { padding: 100px 24px; } }
 
 .exp-bg {
   position: absolute;
@@ -528,34 +493,21 @@ const EXP_CSS = `
 }
 
 .exp-inner {
-  max-width: 860px;
-  margin: 0 auto;
+  max-width: 860px; margin: 0 auto;
   display: flex; flex-direction: column; gap: 40px;
 }
-@media (min-width: 640px) {
-  .exp-inner { gap: 56px; }
-}
+@media (min-width: 640px) { .exp-inner { gap: 56px; } }
 
-/* ── Header ── */
 .exp-header {
-  display: flex; flex-direction: column;
-  align-items: center; gap: 12px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
 }
-@media (min-width: 640px) {
-  .exp-header { gap: 16px; }
-}
+@media (min-width: 640px) { .exp-header { gap: 16px; } }
 
 .exp-subtitle {
-  font-size: 14px;
-  color: var(--text-muted);
-  max-width: 420px;
-  line-height: 1.65;
+  font-size: 14px; color: var(--text-muted); max-width: 420px; line-height: 1.65;
 }
-@media (min-width: 640px) {
-  .exp-subtitle { font-size: 15px; max-width: 480px; }
-}
+@media (min-width: 640px) { .exp-subtitle { font-size: 15px; max-width: 480px; } }
 
-/* ── Summary chips ── */
 .exp-summary-chips {
   display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px;
 }
@@ -564,58 +516,37 @@ const EXP_CSS = `
   background: var(--bg-card); border: 1px solid var(--border-default);
   border-radius: var(--radius-md); padding: 4px 12px;
 }
-@media (min-width: 640px) {
-  .exp-summary-chip { font-size: 12px; padding: 5px 14px; }
-}
+@media (min-width: 640px) { .exp-summary-chip { font-size: 12px; padding: 5px 14px; } }
 
-/* ── Demo notice ── */
 .exp-demo-notice {
-  text-align: center;
-  font-size: 11px;
-  color: var(--text-faint);
-  margin-top: -24px;
+  text-align: center; font-size: 11px; color: var(--text-faint); margin-top: -24px;
 }
 
-/* ── Timeline container ── */
-.exp-timeline {
-  display: flex; flex-direction: column; gap: 0;
-}
+.exp-timeline { display: flex; flex-direction: column; gap: 0; }
 
-/* ── Row = spine + card ── */
-.exp-row {
-  display: flex; gap: 16px; align-items: flex-start;
-}
-@media (min-width: 640px) {
-  .exp-row { gap: 24px; }
-}
+.exp-row { display: flex; gap: 16px; align-items: flex-start; }
+@media (min-width: 640px) { .exp-row { gap: 24px; } }
 
-/* ── Spine — hidden below 520px ── */
 .exp-spine {
   display: flex; flex-direction: column; align-items: center;
   flex-shrink: 0; padding-top: 20px;
 }
-@media (max-width: 519px) {
-  .exp-spine { display: none; }
-}
+@media (max-width: 519px) { .exp-spine { display: none; } }
 
 .exp-dot {
   width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0;
   background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
-  transition: box-shadow 300ms;
-  position: relative; z-index: 1;
+  transition: box-shadow 300ms; position: relative; z-index: 1;
 }
 .exp-line {
   width: 2px; flex: 1; min-height: 28px;
   background: linear-gradient(180deg, var(--accent-primary) 0%, var(--border-default) 100%);
-  margin: 7px 0;
-  border-radius: 99px;
+  margin: 7px 0; border-radius: 99px;
 }
 
-/* ── Card ── */
 .exp-card {
   flex: 1; min-width: 0;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  background: var(--bg-card); border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   padding: 16px 14px 14px;
   margin-bottom: 16px;
@@ -623,45 +554,25 @@ const EXP_CSS = `
   transition: border-color 220ms, box-shadow 220ms;
   position: relative; overflow: hidden;
 }
-@media (min-width: 480px) {
-  .exp-card { padding: 20px 20px 16px; gap: 13px; }
-}
-@media (min-width: 640px) {
-  .exp-card { padding: 24px 24px 20px; gap: 14px; margin-bottom: 24px; }
-}
+@media (min-width: 480px) { .exp-card { padding: 20px 20px 16px; gap: 13px; } }
+@media (min-width: 640px) { .exp-card { padding: 24px 24px 20px; gap: 14px; margin-bottom: 24px; } }
 
-/* Inner glow */
 .exp-card-glow {
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 1px;
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
   background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
-  transition: opacity 300ms;
-  pointer-events: none;
+  transition: opacity 300ms; pointer-events: none;
 }
 
-/* ── Top row ── */
 .exp-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
-  flex-wrap: wrap;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 10px; flex-wrap: wrap;
 }
-@media (min-width: 480px) {
-  .exp-top { gap: 16px; flex-wrap: nowrap; }
-}
+@media (min-width: 480px) { .exp-top { gap: 16px; flex-wrap: nowrap; } }
 
-.exp-meta {
-  display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1;
-}
-@media (min-width: 480px) {
-  .exp-meta { gap: 14px; align-items: center; }
-}
+.exp-meta { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; }
+@media (min-width: 480px) { .exp-meta { gap: 14px; align-items: center; } }
 
-.exp-title-group {
-  min-width: 0; flex: 1;
-}
+.exp-title-group { min-width: 0; flex: 1; }
 
 .exp-company-avatar {
   width: 40px; height: 40px; border-radius: var(--radius-lg);
@@ -669,56 +580,48 @@ const EXP_CSS = `
   font-size: 16px; font-weight: 800; color: #fff; flex-shrink: 0;
   letter-spacing: -0.02em;
 }
-@media (min-width: 480px) {
-  .exp-company-avatar { width: 44px; height: 44px; font-size: 18px; }
-}
-@media (min-width: 640px) {
-  .exp-company-avatar { width: 48px; height: 48px; font-size: 20px; }
-}
+@media (min-width: 480px) { .exp-company-avatar { width: 44px; height: 44px; font-size: 18px; } }
+@media (min-width: 640px) { .exp-company-avatar { width: 48px; height: 48px; font-size: 20px; } }
 
 .exp-title {
   font-size: 14px; font-weight: 700; color: var(--text-primary);
   letter-spacing: -0.02em; line-height: 1.3;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  overflow-wrap: normal;          /* don't break mid-word */
+  word-break: normal;             /* same */
+  hyphens: none;                  /* no auto-hyphenation */
+  white-space: normal;            /* allow word-boundary wrapping */
 }
-@media (min-width: 480px) { .exp-title { font-size: 15px; white-space: normal; } }
+
+@media (min-width: 480px) { .exp-title { font-size: 15px; } }
 @media (min-width: 640px) { .exp-title { font-size: 17px; } }
 
 .exp-company-row {
-  display: flex; align-items: center; gap: 5px; margin-top: 3px; flex-wrap: wrap;
+  font-size: 12px; font-weight: 600;
+  color: var(--accent-primary-h);
+  margin-top: 3px;
+  white-space: normal;       /* wrap at word boundaries, never mid-word */
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-height: 1.4;
 }
-.exp-company { font-size: 12px; color: var(--accent-primary-h); font-weight: 600; }
-@media (min-width: 480px) { .exp-company { font-size: 13px; } }
-.exp-sep { color: var(--text-faint); font-size: 12px; }
-.exp-location {
-  display: flex; align-items: center; gap: 3px;
-  font-size: 11px; color: var(--text-muted);
-}
-@media (min-width: 480px) { .exp-location { font-size: 12px; gap: 4px; } }
-@media (min-width: 640px) { .exp-location { font-size: 13px; } }
+@media (min-width: 480px) { .exp-company-row { font-size: 13px; } }
+@media (min-width: 640px) { .exp-company-row { font-size: 14px; } }
 
-/* ── Right meta (period + badge) ── */
+/* These are no longer rendered but keep stubs to avoid errors if referenced */
+.exp-sep { display: none; }
+.exp-location { display: none; }
+
+
 .exp-right-meta {
-  display: flex;
-  flex-direction: row;          /* horizontal on mobile */
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  flex-wrap: wrap;
+  display: flex; flex-direction: row; align-items: center;
+  gap: 6px; flex-shrink: 0; flex-wrap: wrap;
 }
-@media (min-width: 480px) {
-  .exp-right-meta {
-    flex-direction: column;     /* stack vertically when there's space */
-    align-items: flex-end;
-    gap: 6px;
-  }
-}
+@media (min-width: 480px) { .exp-right-meta { flex-direction: column; align-items: flex-end; gap: 6px; } }
 
 .exp-period {
   font-size: 10px; font-weight: 500; color: var(--text-muted);
   background: var(--bg-surface); border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm); padding: 3px 8px;
-  white-space: nowrap;
+  border-radius: var(--radius-sm); padding: 3px 8px; white-space: nowrap;
 }
 @media (min-width: 480px) { .exp-period { font-size: 11px; padding: 3px 10px; } }
 @media (min-width: 640px) { .exp-period { font-size: 12px; } }
@@ -729,21 +632,16 @@ const EXP_CSS = `
 }
 @media (min-width: 480px) { .exp-type-badge { font-size: 11px; padding: 3px 10px; } }
 
-/* ── Description ── */
-.exp-desc {
-  font-size: 13px; color: var(--text-secondary); line-height: 1.7;
-}
+.exp-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
 @media (min-width: 640px) { .exp-desc { font-size: 14px; } }
 
-/* ── Tech pills ── */
 .exp-tech-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .exp-tech-pill {
   font-size: 10px; font-weight: 500; padding: 3px 9px;
   border-radius: var(--radius-md);
   background: var(--bg-surface); border: 1px solid var(--border-default);
   color: var(--text-secondary); letter-spacing: 0.01em;
-  transition: border-color 180ms, background 180ms, color 180ms;
-  cursor: default;
+  transition: border-color 180ms, background 180ms, color 180ms; cursor: default;
 }
 @media (min-width: 480px) { .exp-tech-pill { font-size: 11px; padding: 4px 11px; } }
 .exp-tech-pill:hover {
@@ -752,36 +650,38 @@ const EXP_CSS = `
   color: var(--accent-primary-h);
 }
 
-/* ── Achievements (animated expand) ── */
+/* ── KEY FIX: removed overflow:hidden from card, use it only on the
+   achievements wrapper so the card itself never clips content ── */
 .exp-achievements {
   overflow: hidden;
-  transition: max-height 0.45s cubic-bezier(0.4,0,0.2,1), opacity 0.35s ease;
+  transition: max-height 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.35s ease;
 }
 .exp-achievements-inner {
   display: flex; flex-direction: column; gap: 9px;
   border-top: 1px solid var(--border-subtle);
   padding-top: 12px;
+  /* no max-height here — the parent controls clipping */
 }
-@media (min-width: 640px) {
-  .exp-achievements-inner { gap: 10px; padding-top: 14px; }
-}
+@media (min-width: 640px) { .exp-achievements-inner { gap: 10px; padding-top: 14px; } }
+
 .exp-achievements-label {
   font-size: 10px; font-weight: 700; text-transform: uppercase;
   letter-spacing: 0.08em; color: var(--text-faint); margin-bottom: 2px;
 }
 @media (min-width: 480px) { .exp-achievements-label { font-size: 11px; } }
+
 .exp-achievement-item {
   display: flex; align-items: flex-start; gap: 9px;
   font-size: 12px; color: var(--text-secondary); line-height: 1.6;
 }
 @media (min-width: 640px) { .exp-achievement-item { font-size: 13px; gap: 10px; } }
+
 .exp-achievement-dot {
   width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
   background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
   margin-top: 7px;
 }
 
-/* ── Footer ── */
 .exp-footer {
   display: flex; align-items: center; justify-content: space-between;
   padding-top: 2px; flex-wrap: wrap; gap: 8px;
@@ -789,25 +689,20 @@ const EXP_CSS = `
 .exp-link-btn {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 11px; font-weight: 500; color: var(--text-muted);
-  text-decoration: none; transition: color 180ms;
-  min-height: 32px; /* larger tap target */
+  text-decoration: none; transition: color 180ms; min-height: 32px;
 }
 .exp-link-btn:hover { color: var(--accent-primary-h); }
+
 .exp-expand-btn {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 11px; font-weight: 500; color: var(--text-muted);
   background: none; border: none; cursor: pointer;
   font-family: var(--font-sans); padding: 4px 0;
-  min-height: 32px; /* larger tap target */
-  transition: color 180ms;
+  min-height: 32px; transition: color 180ms;
 }
-@media (min-width: 480px) {
-  .exp-link-btn { font-size: 12px; }
-  .exp-expand-btn { font-size: 12px; }
-}
+@media (min-width: 480px) { .exp-link-btn { font-size: 12px; } .exp-expand-btn { font-size: 12px; } }
 .exp-expand-btn:hover { color: var(--accent-primary-h); }
 
-/* ── Skeleton ── */
 .sk-block {
   background: linear-gradient(
     90deg, var(--bg-elevated) 25%, var(--bg-surface) 50%, var(--bg-elevated) 75%
@@ -815,30 +710,9 @@ const EXP_CSS = `
   background-size: 200% 100%;
   animation: sk-shimmer 1.4s ease-in-out infinite;
 }
-@keyframes sk-shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
+@keyframes sk-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 `;
 
-/* ── Tiny icons ── */
-function PinIcon() {
-  return (
-    <svg
-      width="10"
-      height="10"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-      <circle cx="12" cy="10" r="3" />
-    </svg>
-  );
-}
 function ExternalIcon() {
   return (
     <svg

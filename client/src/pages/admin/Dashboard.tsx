@@ -107,7 +107,7 @@ function useDashboard() {
         setData({
           profile:
             profileRes.status === "fulfilled"
-              ? profileRes.value.data.data
+              ? profileRes.value.data.data ?? null
               : null,
           blogs:
             blogsRes.status === "fulfilled"

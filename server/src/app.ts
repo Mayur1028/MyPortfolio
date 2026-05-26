@@ -31,8 +31,11 @@ app.use(helmet());
 // CORS — only allow requests from the frontend origin
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "https://mayursdev.online",
-    credentials: true, // allow cookies / auth headers
+    origin: [
+      "https://mayursdev.online",
+      "https://www.mayursdev.online",
+    ],
+    credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
